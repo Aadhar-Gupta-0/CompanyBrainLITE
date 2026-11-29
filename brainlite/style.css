@@ -1,0 +1,67 @@
+/* Small visual polish for the Company Brain Lite Streamlit app. */
+
+.result-card {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  background: rgba(127, 127, 127, 0.04);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.result-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #3b5bdb;
+  color: white;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.result-source {
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+}
+
+.result-score {
+  margin-left: auto;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 1px 7px;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  background: rgba(59, 91, 219, 0.12);
+  color: #3b5bdb;
+}
+
+.result-text {
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.result-text mark {
+  background: #ffe066;
+  color: #1a1a1a;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.trace-step {
+  font-size: 0.9rem;
+  margin: 2px 0;
+}

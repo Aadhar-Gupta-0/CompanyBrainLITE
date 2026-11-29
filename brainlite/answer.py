@@ -18,6 +18,7 @@ from brainlite.text_utils import (split_sentences, strip_question_phrases,
 
 
 MIN_SENTENCE_TOKENS = 3
+MAX_HEADING_WORDS = 12
 NO_ANSWER_COVERAGE = 0.2
 RELATIVE_CUTOFF = 0.6
 RANK_BONUS = 0.15
@@ -29,9 +30,14 @@ MONTHS = ("january|february|march|april|may|june|july|august|september|"
 # expected kind of information (a date for "when", a name for "who", ...)
 # is preferred over one that merely repeats the question's words.
 ANSWER_TYPES = (
-    ("when", re.compile(rf"\b({MONTHS})\b|\b\d{{1,2}}:\d{{2}}\b|\b(19|20)\d\d"
-                        r"\b|\bq[1-4]\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b",
-                        re.IGNORECASE)),
+    ("why", re.compile(r"\bbecause\b|\bdue to\b|\bcaus|\breason|root cause|"
+                       r"\bso that\b|\bsince\b", re.IGNORECASE)),
+    ("when", re.compile("|".join([
+        rf"\b({MONTHS})\b",                          # a month name
+        r"\b\d{1,2}:\d{2}\b",                        # a clock time
+        r"\b(19|20)\d\d\b",                          # a year
+        r"\bq[1-4]\b",                               # a quarter
+        r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b"]), re.IGNORECASE)),
     ("who", re.compile(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b")),
     ("how much", re.compile(r"\d|\beuros?\b|%|percent", re.IGNORECASE)),
     ("how many", re.compile(r"\d")),
@@ -102,6 +108,32 @@ def expected_answer_pattern(question):
     return None
 
 
+def is_heading(line):
+    """Return True for a title-like line: short, no full stop, or a question.
+
+    Headings ("Root cause", "How do refunds work?") are not answers, but they
+    tell us what the sentences below them are about.
+    """
+    stripped = line.strip()
+    return stripped.endswith("?") or (
+        not stripped.endswith((".", "!", ";")) and
+        len(stripped.split()) <= MAX_HEADING_WORDS)
+
+
+def sentences_with_headings(text):
+    """Yield ``(sentence, nearest_heading)`` for the answer-worthy sentences.
+
+    Headings themselves and fragments shorter than ``MIN_SENTENCE_TOKENS``
+    are not yielded, but the latest heading is passed along as context.
+    """
+    heading = ""
+    for sentence in split_sentences(text):
+        if is_heading(sentence):
+            heading = sentence
+        elif len(tokenize(sentence)) >= MIN_SENTENCE_TOKENS:
+            yield sentence, heading
+
+
 def confidence_label(best_coverage):
     """Translate the best sentence coverage into a word for the user."""
     if best_coverage >= 0.6:
@@ -138,19 +170,22 @@ class ExtractiveAnswerer:
         Returns:
             A list of dicts with the sentence, its tokens, its score and the
             evidence row it came from. Higher-ranked passages get a small
-            bonus so that ties go to the better passage.
+            bonus so that ties go to the better passage. A sentence that
+            occurs in two overlapping passages is only scored once.
         """
         weights = self.query_weights(question)
         answer_pattern = expected_answer_pattern(question)
-        found = []
+        found, seen = [], set()
         for position, (_, row) in enumerate(evidence.iterrows(), start=1):
-            for sentence in split_sentences(row["text"]):
-                tokens = tokenize(sentence)
-                if len(tokens) < MIN_SENTENCE_TOKENS:
+            for sentence, heading in sentences_with_headings(row["text"]):
+                if sentence in seen:  # overlapping passages repeat text
                     continue
+                seen.add(sentence)
+                context = f"{heading} {sentence}"
+                tokens = tokenize(context)
                 share = coverage(tokens, weights)
                 typed = bool(answer_pattern and share > 0 and
-                             answer_pattern.search(sentence))
+                             answer_pattern.search(context))
                 found.append({"sentence": sentence, "tokens": tokens,
                               "score": share + RANK_BONUS / position +
                               TYPE_BONUS * typed,

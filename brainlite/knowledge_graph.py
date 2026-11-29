@@ -22,7 +22,7 @@ import pandas as pd  # noqa: E402
 from brainlite.text_utils import STOPWORDS, split_sentences  # noqa: E402
 
 
-CAPITALISED_RUN = re.compile(r"\b(?:[A-Z][a-zA-Z]+)(?:\s+[A-Z][a-zA-Z]+)*")
+CAPITALISED_RUN = re.compile(r"\b[A-Z][a-zA-Z0-9]+(?:\s+[A-Z][a-zA-Z0-9]+)*")
 IGNORED_ENTITIES = frozenset({
     "The", "This", "That", "These", "Page", "Monday", "Tuesday", "Wednesday",
     "Thursday", "Friday", "Saturday", "Sunday", "January", "February",
@@ -48,14 +48,17 @@ def clean_entity(candidate):
 def extract_entities(text):
     """Return the set of capitalised entities in a passage.
 
-    The first word of every sentence is skipped, because it is capitalised
-    for grammatical reasons only.
+    A single capitalised word at the start of a sentence is skipped, because
+    it is capitalised for grammatical reasons only ("Riders can ..."). A run
+    of several capitalised words at the start ("Tomas Ruiz argued ...") is
+    kept, after removing ignored leading words such as "The".
     """
     entities = set()
     for sentence in split_sentences(text):
-        body = sentence.split(" ", 1)[1] if " " in sentence else ""
-        for match in CAPITALISED_RUN.findall(body):
-            entity = clean_entity(match)
+        for match in CAPITALISED_RUN.finditer(sentence):
+            if match.start() == 0 and " " not in match.group(0):
+                continue
+            entity = clean_entity(match.group(0))
             if entity:
                 entities.add(entity)
     return entities
@@ -117,7 +120,7 @@ def strongest_links(graph, count=15):
 
 def plot_graph(graph):
     """Draw the graph; node size = mentions, edge width = shared passages."""
-    figure, axes = plt.subplots(figsize=(9, 7))
+    figure, axes = plt.subplots(figsize=(11, 6.5))
     axes.axis("off")
     if graph.number_of_nodes() == 0:
         axes.text(0.5, 0.5, "Not enough shared entities to draw a graph.",

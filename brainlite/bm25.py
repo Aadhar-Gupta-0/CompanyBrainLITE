@@ -36,7 +36,7 @@ class BM25Index:
     Example:
         >>> index = BM25Index([["cat", "sat"], ["dog", "sat", "sat"]])
         >>> index.score(["dog"]).round(3).tolist()
-        [0.0, 0.677]
+        [0.0, 0.641]
     """
 
     def __init__(self, tokenized_passages, k1=1.2, b=0.75):

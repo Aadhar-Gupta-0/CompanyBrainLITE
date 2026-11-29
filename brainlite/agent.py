@@ -33,6 +33,8 @@ GOOD_COVERAGE = 0.6
 COMPARE_PATTERN = re.compile(
     r"(?:compare|difference between|differences between)\s+(.+?)\s+"
     r"(?:and|with|vs\.?|versus)\s+(.+?)[?.!]*$", re.IGNORECASE)
+PRONOUNS = frozenset({"it", "its", "they", "them", "their", "this", "that",
+                      "these", "those", "he", "she", "him", "her"})
 QUESTION_WORDS = ("who", "what", "when", "where", "why", "how", "which",
                   "is", "are", "do", "does", "can", "should")
 
@@ -91,9 +93,29 @@ def plan_sub_queries(question):
             sub_queries.extend(comparison.groups())
         else:
             sub_queries.extend(split_on_and(piece))
+    sub_queries = resolve_references(sub_queries)
     cleaned = [s.strip(" ,.!?") for s in [question] + sub_queries
                if tokenize(s)]
     return unique_in_order(cleaned)
+
+
+def resolve_references(sub_queries):
+    """Give vague sub-questions the topic of the sub-question before them.
+
+    In "Why was the API down and how did we fix it?" the second part only
+    says "it". When a sub-question contains a pronoun or no content word at
+    all, the content words of the previous sub-question are appended:
+    "how did we fix it api october".
+    """
+    resolved = []
+    for sub_query in sub_queries:
+        words = set(sub_query.lower().split())
+        vague = bool(words & PRONOUNS) or not tokenize(sub_query)
+        if resolved and vague:
+            topic = " ".join(tokenize(resolved[-1], stem=False))
+            sub_query = f"{sub_query.strip(' ,.!?')} {topic}"
+        resolved.append(sub_query)
+    return resolved
 
 
 class ResearchAgent:

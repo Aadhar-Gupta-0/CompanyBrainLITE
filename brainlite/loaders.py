@@ -24,6 +24,8 @@ from brainlite.text_utils import normalise_whitespace
 
 
 MIN_CHARS_PER_FILE = 20
+MIN_WRAPPED_LINE = 60
+MAX_FOOTER_WORDS = 6
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 PAGE_NUMBER_LINE = re.compile(
     r"^\s*(page\s*)?\d+(\s*(/|of)\s*\d+)?\s*$", re.IGNORECASE)
@@ -105,32 +107,67 @@ def find_repeated_lines(pages, min_share=0.5):
     """Find lines that appear on many pages: those are headers/footers.
 
     A line counts as repeated if it occurs on at least ``min_share`` of the
-    pages (and on at least two pages). Digits are replaced by ``#`` first, so
-    "Page 3 of 9" and "Page 4 of 9" count as the same line.
+    pages (and on at least two pages). See :func:`line_signature` for how
+    "Page 3 of 9" and "Page 4 of 9" are recognised as the same line.
     """
     if len(pages) < 2:
         return set()
     counts = Counter()
     for page in pages:
-        page_lines = {re.sub(r"\d+", "#", line.strip())
-                      for line in page.splitlines() if line.strip()}
-        counts.update(page_lines)
+        counts.update({line_signature(line) for line in page.splitlines()
+                       if line.strip()})
     threshold = max(2, min_share * len(pages))
     return {line for line, count in counts.items() if count >= threshold}
+
+
+def line_signature(line):
+    """Return the form of a line used to detect repeated headers/footers.
+
+    In short lines (footers such as "Page 3 of 9") numbers are replaced by
+    ``#``, so they match across pages. Longer lines must match exactly, so
+    that real sentences that only differ in a number are never removed.
+    """
+    line = line.strip()
+    if len(line.split()) <= MAX_FOOTER_WORDS:
+        return re.sub(r"\d+", "#", line)
+    return line
 
 
 def clean_pdf_page(page_text, repeated_lines):
     """Remove headers, footers and page numbers, and re-join broken lines."""
     kept_lines = []
     for line in page_text.splitlines():
-        signature = re.sub(r"\d+", "#", line.strip())
-        if signature in repeated_lines or PAGE_NUMBER_LINE.match(line):
+        is_page_number = PAGE_NUMBER_LINE.match(line)
+        if is_page_number or line_signature(line) in repeated_lines:
             continue
         kept_lines.append(line.rstrip())
-    text = "\n".join(kept_lines)
-    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)          # de-hyphenate
-    text = re.sub(r"(?<![.:!?\n])\n(?=[a-z])", " ", text)  # join soft breaks
-    return normalise_whitespace(text)
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", "\n".join(kept_lines))
+    return normalise_whitespace(join_wrapped_lines(text.split("\n")))
+
+
+def is_wrapped(line, next_line):
+    """Guess whether ``line`` continues on ``next_line`` (a soft break).
+
+    PDF text has a line break wherever the original page wrapped. A break is
+    treated as soft when the next line starts in lowercase, or when the line
+    is long (so not a heading) and does not end a sentence.
+    """
+    if not line.strip() or not next_line.strip():
+        return False
+    ends_sentence = line.rstrip().endswith((".", ":", "!", "?"))
+    return next_line.lstrip()[0].islower() or \
+        (len(line) >= MIN_WRAPPED_LINE and not ends_sentence)
+
+
+def join_wrapped_lines(lines):
+    """Re-join lines that were only split by the PDF's page layout."""
+    joined = []
+    for line in lines:
+        if joined and is_wrapped(joined[-1], line):
+            joined[-1] = f"{joined[-1].rstrip()} {line.lstrip()}"
+        else:
+            joined.append(line)
+    return "\n".join(joined)
 
 
 def clean_pdf_pages(pages):
