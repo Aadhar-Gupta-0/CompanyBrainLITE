@@ -17,8 +17,9 @@ RANKER_LABELS = {"BM25 (keywords)": "bm25", "TF-IDF (word overlap)": "tfidf",
 
 def search_controls(brain):
     """Draw the query box and options; return the chosen values."""
-    query = st.text_input("Your question",
-                          value=st.session_state.get("search_query", ""),
+    initial = st.session_state.get("search_query",
+                                   st.query_params.get("q", ""))
+    query = st.text_input("Your question", value=initial,
                           placeholder="e.g. How quickly are expenses paid "
                                       "back?")
     left, middle, right = st.columns([1, 2, 2])

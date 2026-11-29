@@ -58,8 +58,9 @@ def plot_comparison(comparison):
     figure, axes = plt.subplots(figsize=(7, 3.2))
     sns.barplot(data=data, x="method", y="value", hue="metric",
                 palette="crest", ax=axes)
-    axes.set(ylim=(0, 1.05), xlabel="", ylabel="",
+    axes.set(ylim=(0, 1.25), xlabel="", ylabel="",
              title="Each ranker alone vs. fused")
+    axes.legend(loc="upper center", ncol=2, frameon=False)
     figure.tight_layout()
     return figure
 

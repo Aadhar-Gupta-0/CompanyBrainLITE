@@ -36,6 +36,7 @@ def load_questions(csv_path):
         raise ValueError(f"Question file is missing columns: {missing}")
     if "expected_page" not in questions.columns:
         questions["expected_page"] = pd.NA
+    questions["expected_page"] = questions["expected_page"].astype("Int64")
     return questions
 
 

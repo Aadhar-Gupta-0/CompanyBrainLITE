@@ -1,9 +1,9 @@
-__pycache__/
 *.pyc
 .brainlite_cache/
-.pytest_cache/
-dist/
-.venv/
-venv/
-.streamlit/secrets.toml
 .env
+.pytest_cache/
+.streamlit/secrets.toml
+.venv/
+__pycache__/
+dist/
+venv/

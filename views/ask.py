@@ -70,6 +70,9 @@ def main():
     for result in history:
         show_exchange(result)
     question = st.chat_input("Ask about your documents...")
+    if not history and "q" in st.query_params:  # deep link: /ask?q=...
+        question = st.query_params["q"]
+        del st.query_params["q"]
     if question:
         with st.spinner("Researching..."):
             result = brain.ask(question, use_claude, api_key)

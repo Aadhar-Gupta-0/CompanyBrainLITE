@@ -3,3 +3,4 @@
 *.pkl binary
 *.png binary
 *.zip binary
+run_app.bat text eol=crlf

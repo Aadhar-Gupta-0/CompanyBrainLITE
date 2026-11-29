@@ -6,4 +6,5 @@ runOnSave = false
 gatherUsageStats = false
 
 [theme]
+base = "light"
 primaryColor = "#3b5bdb"
