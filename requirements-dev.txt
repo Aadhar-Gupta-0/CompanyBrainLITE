@@ -1,0 +1,5 @@
+# Extra tools for development: tests, style checks, regenerating samples/docs.
+-r requirements.txt
+pytest>=7.0
+pycodestyle>=2.11
+reportlab>=4.0

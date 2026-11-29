@@ -1,0 +1,31 @@
+# Test questions for the sample collection in sample_docs/.
+# expected_page is the PDF page that holds the answer (empty for .md/.txt).
+question,expected_file,expected_page
+How many vacation days do I get per year?,employee_handbook.pdf,2
+Until when can I use leave days carried over from last year?,employee_handbook.pdf,2
+What should I do when I am sick?,employee_handbook.pdf,2
+How long is parental leave?,employee_handbook.pdf,2
+Do I need a receipt for my expenses?,employee_handbook.pdf,3
+How quickly are expense claims paid back?,employee_handbook.pdf,3
+What is the daily allowance for meals on a business trip?,employee_handbook.pdf,3
+Which days are we expected in the office?,employee_handbook.pdf,4
+How much money do I get to set up my home office?,employee_handbook.pdf,4
+What are the core working hours?,employee_handbook.pdf,1
+What do I do if my laptop is stolen?,employee_handbook.pdf,5
+Who can I talk to about harassment?,employee_handbook.pdf,5
+How much does the Student Pass cost?,product_spec_pedal_v2.pdf,2
+What is the fine for parking outside a parking zone?,product_spec_pedal_v2.pdf,2
+Which database does the backend use?,product_spec_pedal_v2.pdf,3
+How often do bikes send their GPS position?,product_spec_pedal_v2.pdf,3
+What features are planned for 2027?,product_spec_pedal_v2.pdf,4
+Why was the API down in October?,incident_report_2026-10-14.pdf,1
+How did we prevent the certificate problem from happening again?,incident_report_2026-10-14.pdf,2
+Which payment provider did we choose and why?,meetings/2026-09-21_weekly.md,
+When do the night battery swap runs happen?,meetings/2026-09-21_weekly.md,
+How big was the marketing budget for the launch?,meetings/2026-09-07_kickoff.md,
+How many people signed up in the first week after launch?,meetings/2026-10-16_retrospective.md,
+How long does it take to get a refund?,support/faq_support.txt,
+What is the Net Promoter Score?,support/customer_feedback_q3.txt,
+How long is the probation period?,notes/onboarding_checklist.md,
+What does the parameter b do in BM25?,lecture_information_retrieval_week6.pdf,2
+What is mean reciprocal rank?,lecture_information_retrieval_week6.pdf,3

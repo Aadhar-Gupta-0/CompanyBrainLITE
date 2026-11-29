@@ -1,0 +1,118 @@
+{
+  "employee_handbook.pdf": {
+    "title": "Orbitwise Employee Handbook",
+    "header": "Orbitwise - Employee Handbook - version 3.2 - internal use only",
+    "pages": [
+      [
+        ["Title", "Orbitwise Employee Handbook"],
+        ["Heading2", "Welcome to Orbitwise"],
+        ["BodyText", "Orbitwise builds Pedal, a dock-free electric bike sharing service for university campuses. We are a team of eight people and we want every new colleague to feel at home from the first day. This handbook explains how we work, what you can expect from us and what we expect from you."],
+        ["Heading2", "Working hours"],
+        ["BodyText", "A full-time position at Orbitwise is 38 hours per week. We use flexible working hours with core hours from 10:00 to 16:00, when everybody should be reachable for meetings. Outside the core hours you are free to plan your own day. Overtime is compensated with time off, not with money, and must be agreed with your manager in advance."],
+        ["BodyText", "Your manager is the person you report to directly. During your first month you also get an onboarding buddy who answers practical questions about tools, lunch places and unwritten rules."]
+      ],
+      [
+        ["Heading2", "Holidays and leave"],
+        ["BodyText", "Every full-time employee receives 26 days of paid annual leave per calendar year. Part-time employees receive leave in proportion to their contract hours. Request leave in the HR portal at least two weeks in advance for periods longer than three days; shorter leave can be requested one working day ahead."],
+        ["BodyText", "Up to five unused leave days can be carried over to the next year. Carried-over days expire on 1 July of the following year, so please plan your holidays in time."],
+        ["Heading2", "Sick leave"],
+        ["BodyText", "If you are ill, inform your manager by phone or chat before 09:30 on the first day of illness. You do not need a doctor's note for absences of up to three days. For longer absences the company doctor will contact you."],
+        ["Heading2", "Parental leave"],
+        ["BodyText", "Orbitwise offers 16 weeks of parental leave for every new parent, of which the first 10 weeks are paid at full salary. Please discuss your plans with your manager at least two months before the leave starts."]
+      ],
+      [
+        ["Heading2", "Expenses and reimbursement"],
+        ["BodyText", "Costs you make for your work are reimbursed by the company. Submit every expense claim in the finance tool within 30 days after the purchase. A receipt or invoice is required for every expense above 25 euros. Approved claims are reimbursed within 14 days, together with the next salary payment."],
+        ["BodyText", "Business travel by train is preferred for trips under 600 kilometres. When flying is necessary we book economy class. During business trips you receive a daily allowance (per diem) of 45 euros for meals; you do not need receipts for meals covered by the per diem."],
+        ["BodyText", "Purchases above 1,000 euros, for example software licences or hardware, need written approval from the CEO, Maya Chen, before you buy them."]
+      ],
+      [
+        ["Heading2", "Hybrid and remote work"],
+        ["BodyText", "We work in a hybrid way. Our office days are Tuesday and Thursday, when the whole team is in the Amsterdam office for planning, design reviews and lunch together. On the other days you may work from home or from any place with a stable internet connection inside the European Union."],
+        ["BodyText", "Every employee receives a one-time home office budget of 600 euros for a desk, chair or monitor. In addition we pay a monthly internet allowance of 30 euros."],
+        ["Heading2", "Equipment"],
+        ["BodyText", "You receive a laptop and a phone for work. Equipment remains property of Orbitwise and must be returned on your last working day. Lost or stolen equipment must be reported immediately, see the security section."]
+      ],
+      [
+        ["Heading2", "Information security"],
+        ["BodyText", "Two-factor authentication is mandatory for every company account. Store passwords only in the company password manager and never share them by chat or e-mail. A lost or stolen laptop or phone must be reported to the it-help channel within one hour, so that the device can be locked remotely."],
+        ["BodyText", "Customer data, such as ride histories and payment details, may only be accessed when it is needed for your task. Exporting customer data to personal devices is not allowed."],
+        ["Heading2", "Code of conduct"],
+        ["BodyText", "We treat each other, our riders and our partners with respect. Harassment and discrimination are never tolerated. If you experience or witness unacceptable behaviour you can contact our external confidential advisor, Dr. Ines Moreau, who will treat your report confidentially."]
+      ]
+    ]
+  },
+  "product_spec_pedal_v2.pdf": {
+    "title": "Pedal product specification v2",
+    "header": "Pedal - Product Specification v2.0 - Orbitwise - Confidential",
+    "pages": [
+      [
+        ["Title", "Pedal: product specification v2"],
+        ["Heading2", "Product overview"],
+        ["BodyText", "Pedal is a dock-free electric bike sharing service for university campuses. Riders unlock a bike with the mobile app, ride it anywhere inside the campus geofence and park it in any marked parking zone. There are no fixed docking stations, which keeps the infrastructure cost low."],
+        ["BodyText", "The first version targets three campuses with a fleet of 450 e-bikes in total. The main users are students and university staff who travel between buildings, the train station and student housing."],
+        ["BodyText", "Product owner of the specification is Jonas Weber, CTO. The design of the rider app is led by Priya Nair."]
+      ],
+      [
+        ["Heading2", "Pricing"],
+        ["BodyText", "Pay-as-you-go riders pay 0.25 euro per minute. Unlocking a bike is free and no deposit is required. The Student Pass costs 14.90 euros per month and includes 60 minutes of riding per day; minutes above the daily limit are charged at the normal per-minute price."],
+        ["BodyText", "Parking outside a marked parking zone costs a fee of 5 euros, because our operations team has to collect the bike. Riders who end a ride with less than 20 percent battery in a charging zone receive 10 free minutes as a reward."],
+        ["BodyText", "Payments are processed by our payment provider PayLoop. Riders can pay with a debit card, a credit card or iDEAL."]
+      ],
+      [
+        ["Heading2", "Technical architecture"],
+        ["BodyText", "The backend is written in Python with the FastAPI framework and stores data in PostgreSQL. Live bike positions are kept in Redis, because they change constantly. The rider app is built with React Native, so that one code base serves both iOS and Android."],
+        ["BodyText", "Every bike reports its GPS position and battery level every 15 seconds while it is being ridden and every 5 minutes while it is parked. When the battery level of a bike drops below 20 percent, it is added to the next battery swap run of the operations team."],
+        ["BodyText", "The API gateway terminates TLS for all traffic. Monitoring and alerting are handled by Grafana dashboards; the on-call engineer receives an alert when the error rate is above 2 percent for five minutes."]
+      ],
+      [
+        ["Heading2", "Roadmap"],
+        ["BodyText", "The public launch is planned for 3 October 2026 at Northbridge University, followed by the other two campuses in November. In Q1 2027 we add group rides, so that one rider can unlock up to four bikes for friends. In Q2 2027 we test dynamic pricing, with cheaper rides towards areas that have too few bikes."],
+        ["Heading2", "Risks"],
+        ["BodyText", "The biggest risks are vandalism and theft, batteries that wear out faster than expected, and low demand during the summer holidays. To reduce vandalism, every bike has an alarm and a GPS tracker that cannot be removed without tools."]
+      ]
+    ]
+  },
+  "lecture_information_retrieval_week6.pdf": {
+    "title": "Information Retrieval - Week 6 lecture notes",
+    "header": "Introduction to Information Retrieval - Week 6 - Lecture notes",
+    "pages": [
+      [
+        ["Title", "Week 6: Ranking documents"],
+        ["Heading2", "The vector space model"],
+        ["BodyText", "In the vector space model every document and every query is represented as a vector with one dimension per term of the vocabulary. The similarity between a query and a document is the cosine of the angle between their vectors. Documents that use the same words in similar proportions get a high cosine similarity."],
+        ["Heading2", "TF-IDF weighting"],
+        ["BodyText", "Raw term counts give too much weight to common words. TF-IDF multiplies the term frequency (how often a term occurs in the document) by the inverse document frequency (how rare the term is in the whole collection). The inverse document frequency of a term is usually computed as the logarithm of the number of documents divided by the number of documents that contain the term."]
+      ],
+      [
+        ["Heading2", "Okapi BM25"],
+        ["BodyText", "BM25 is a probabilistic ranking function that is still a strong baseline in modern search engines. Compared with TF-IDF it adds two ideas. First, term frequency saturates: the tenth occurrence of a word adds much less than the first. The parameter k1 controls this saturation; typical values lie between 1.2 and 2.0. Second, long documents are normalised: the parameter b, usually 0.75, controls how strongly the score is corrected for document length."],
+        ["Heading2", "Rank fusion"],
+        ["BodyText", "Different ranking functions make different mistakes. Reciprocal Rank Fusion combines several ranked lists by giving each document the sum of 1 divided by (k + rank) over all lists, with k usually set to 60. It needs no score normalisation and works well in practice."]
+      ],
+      [
+        ["Heading2", "Evaluating a search engine"],
+        ["BodyText", "Precision is the share of retrieved documents that are relevant; recall is the share of relevant documents that are retrieved. Recall at k only looks at the first k results. The mean reciprocal rank (MRR) averages 1 divided by the rank of the first relevant result over all test queries, so it rewards systems that put the right answer at the top."],
+        ["Heading2", "Exam information"],
+        ["BodyText", "The exam on 18 December covers weeks 1 to 7. You may bring one handwritten A4 sheet with notes. The assignment on building a small search engine counts for 40 percent of the final grade."]
+      ]
+    ]
+  },
+  "incident_report_2026-10-14.pdf": {
+    "title": "Incident report: API outage 14 October 2026",
+    "header": "Orbitwise - Incident report INC-2026-007 - internal",
+    "pages": [
+      [
+        ["Title", "Incident report: API outage on 14 October 2026"],
+        ["Heading2", "Summary"],
+        ["BodyText", "On 14 October 2026 the Pedal API was unavailable for 47 minutes, from 08:12 to 08:59. During this period riders could not unlock or lock bikes. About 310 ride attempts failed during the morning rush hour."],
+        ["Heading2", "Root cause"],
+        ["BodyText", "The TLS certificate of the API gateway had expired at 08:12. The certificate had been installed manually in September and was not part of the automatic renewal process. Monitoring detected the error rate immediately, but the alert went to an engineer who was not on call."]
+      ],
+      [
+        ["Heading2", "Resolution and follow-up"],
+        ["BodyText", "Sam Patel renewed the certificate manually and the API recovered at 08:59. Riders whose rides were affected received a credit of 3 euros. Follow-up actions: all certificates are now renewed automatically by cert-manager (owner: Sam Patel, done 17 October); the alert routing was corrected so alerts reach the current on-call engineer (owner: Jonas Weber); a certificate expiry check was added to the weekly operations review (owner: Tomas Ruiz)."]
+      ]
+    ]
+  }
+}

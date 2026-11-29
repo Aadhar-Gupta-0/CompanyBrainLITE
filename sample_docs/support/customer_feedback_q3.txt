@@ -1,0 +1,16 @@
+Customer feedback summary - September and October 2026
+Prepared by Eva Lindqvist
+
+We collected 412 survey responses and 96 app store reviews after the launch. The Net Promoter Score (NPS) is 41, which is good for a new mobility service.
+
+Top three complaints:
+1. Bikes are hard to find near the university library in the afternoon (mentioned by 31 percent of respondents).
+2. Logging in with an e-mail link is slow; riders want to log in with their university account.
+3. The unlock button is hard to see in bright sunlight (fixed in app version 1.3).
+
+Top three compliments:
+1. Unlocking is fast, usually under five seconds.
+2. The Student Pass is good value.
+3. The bikes are comfortable and the electric support makes hills easy.
+
+Recommendation: add login with the university account (single sign-on) before the second campus launches, and continue the daily rebalancing to the library.
