@@ -10,7 +10,7 @@ import streamlit as st
 from brainlite.evaluation import (compare_rankers, evaluate, load_questions,
                                   summarise, sweep_chunk_sizes)
 from brainlite.loaders import load_folder
-from brainlite.ui import PROJECT_ROOT, require_brain
+from brainlite.ui import PROJECT_ROOT, require_brain, show_figure
 
 
 DEFAULT_QUESTIONS = PROJECT_ROOT / "eval" / "sample_questions.csv"
@@ -55,7 +55,7 @@ def plot_comparison(comparison):
     """Bar chart of Recall@1 and MRR for each ranker and the fusion."""
     data = comparison.melt(id_vars="method", value_vars=["recall@1", "mrr"],
                            var_name="metric", value_name="value")
-    figure, axes = plt.subplots(figsize=(7, 3.2))
+    figure, axes = plt.subplots(figsize=(6, 3.6))
     sns.barplot(data=data, x="method", y="value", hue="metric",
                 palette="crest", ax=axes)
     axes.set(ylim=(0, 1.25), xlabel="", ylabel="",
@@ -70,17 +70,21 @@ def passage_size_experiment(brain, questions):
     with st.spinner("Re-indexing the collection four times..."):
         pages, _ = load_folder(brain.folder)
         sweep = sweep_chunk_sizes(pages, questions, brain.settings)
-    st.dataframe(sweep.round(3), hide_index=True)
-    figure, axes = plt.subplots(figsize=(7, 3))
+    st.subheader("Passage size experiment")
+    table, chart = st.columns(2, vertical_alignment="center")
+    columns = ["chunk_words", "passages", "recall@1", "recall@3", "mrr"]
+    table.dataframe(sweep[columns].round(3), hide_index=True,
+                    use_container_width=True)
+    figure, axes = plt.subplots(figsize=(6, 3.6))
     for metric in ("recall@1", "recall@3", "mrr"):
         axes.plot(sweep["chunk_words"], sweep[metric], marker="o",
                   label=metric)
     axes.set(xlabel="Passage size (words)", ylim=(0, 1.05),
              title="Effect of passage size")
-    axes.legend()
+    axes.legend(loc="lower right")
     figure.tight_layout()
-    st.pyplot(figure, use_container_width=True)
-    plt.close(figure)
+    with chart:
+        show_figure(figure)
 
 
 def main():
@@ -97,13 +101,17 @@ def main():
         return
     per_question = evaluate(brain.engine, questions)
     show_summary(summarise(per_question))
+    st.subheader("Per question")
     st.dataframe(highlight_misses(per_question), use_container_width=True,
                  hide_index=True)
     comparison = compare_rankers(brain.engine, questions)
-    st.dataframe(comparison.round(3), hide_index=True)
-    figure = plot_comparison(comparison)
-    st.pyplot(figure, use_container_width=True)
-    plt.close(figure)
+    st.subheader("Each ranker alone and fused")
+    table, chart = st.columns(2, vertical_alignment="center")
+    columns = ["method", "recall@1", "recall@3", "mrr"]
+    table.dataframe(comparison[columns].round(3), hide_index=True,
+                    use_container_width=True)
+    with chart:
+        show_figure(plot_comparison(comparison))
     if with_sweep:
         passage_size_experiment(brain, questions)
 

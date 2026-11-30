@@ -1,10 +1,9 @@
 """Knowledge graph page: which people and topics appear together."""
 
-import matplotlib.pyplot as plt
 import streamlit as st
 
 from brainlite import knowledge_graph
-from brainlite.ui import require_brain, result_card
+from brainlite.ui import require_brain, result_card, show_figure
 
 
 def graph_controls():
@@ -38,9 +37,7 @@ def main():
     brain = require_brain()
     max_nodes, min_shared = graph_controls()
     graph = knowledge_graph.build_graph(brain.passages, max_nodes, min_shared)
-    figure = knowledge_graph.plot_graph(graph)
-    st.pyplot(figure, use_container_width=True)
-    plt.close(figure)
+    show_figure(knowledge_graph.plot_graph(graph))
     entities = knowledge_graph.entity_table(brain.passages)
     left, right = st.columns(2)
     left.markdown("**Most mentioned**")

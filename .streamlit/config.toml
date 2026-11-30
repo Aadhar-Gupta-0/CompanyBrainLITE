@@ -5,6 +5,15 @@ runOnSave = false
 [browser]
 gatherUsageStats = false
 
-[theme]
-base = "light"
+# Two themes: the moon/sun switch in the sidebar picks one of them.
+[theme.light]
 primaryColor = "#3b5bdb"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5fa"
+textColor = "#1c2333"
+
+[theme.dark]
+primaryColor = "#748ffc"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#1a1e29"
+textColor = "#e6e9f2"

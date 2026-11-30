@@ -20,6 +20,7 @@ python -m brainlite search sample_docs "How quickly are expenses paid back?"
 python -m brainlite search sample_docs "launch date" -k 3 --csv results.csv
 python -m brainlite ask sample_docs "Who owns payments and when is the launch?"
 python -m brainlite ask sample_docs "Why was the API down?" --trace
+python -m brainlite ask sample_docs "Why was the API down?" --ai --key AIza...
 python -m brainlite stats sample_docs
 python -m brainlite eval sample_docs eval/sample_questions.csv --sweep
 python -m brainlite --chunk-words 80 search "C:/path/to/my notes" "exam" """
@@ -60,7 +61,8 @@ FILE_ROWS = [
     ["views/", "The five pages: search, ask, insights, graph, evaluation"],
     ["brainlite/", "The engine (one module per pipeline step, see above), "
      "plus brain.py (facade), cli.py, analytics.py, knowledge_graph.py, "
-     "evaluation.py, llm_agent.py, ui.py, text_utils.py, config.py"],
+     "evaluation.py, ui.py, text_utils.py, config.py and the optional AI "
+     "mode: providers.py, llm_tools.py, openai_agent.py, llm_agent.py"],
     ["sample_docs/", "Fictional test collection: 4 PDFs, 5 Markdown and 2 "
      "text files, plus a scanned PDF and an empty file that are skipped"],
     ["eval/sample_questions.csv", "28 questions with their known answer "
@@ -93,7 +95,11 @@ MANUAL_SECTIONS = [
           "fictional bike-sharing start-up called Orbitwise. Try the example "
           "buttons on the Search page, or ask the agent <i>\u201cWho owns "
           "the payments integration and when is the launch?\u201d</i>. "
-          "Stop the app with Ctrl+C in the terminal."),
+          "Stop the app with Ctrl+C in the terminal. The <b>Dark mode</b> "
+          "switch in the sidebar changes every page between a light and a "
+          "dark theme (charts included); the choice is remembered by the "
+          "browser."),
+    ("shot", ("search_dark", "The same app in dark mode.", 0.62)),
     ("h2", "Using your own documents"),
     ("bullets", [
         "In the sidebar, paste the full path of any folder into "
@@ -133,15 +139,32 @@ MANUAL_SECTIONS = [
           "nothing relevant exists the agent says so instead of guessing."),
     ("shot", ("ask", "The agent split a two-part question, searched for "
                      "each part and answered both with citations.")),
-    ("p", "<b>Optional: Claude.</b> Under <i>Optional: let Claude write the "
-          "answer</i> you can switch on a Claude model (off by default). "
-          "Claude then runs the research loop itself, using this program's "
-          "search engine as its tools, and writes a free-text answer that "
-          "cites passage ids. It needs an Anthropic API key (typed into the "
-          "page or set as the environment variable ANTHROPIC_API_KEY) and an "
-          "internet connection; only the passages Claude asks for are sent. "
-          "If anything goes wrong (no key, no network) the offline agent "
-          "answers instead and the trace says why."),
+    ("p", "<b>Optional: an AI model, free.</b> Under <i>Optional: let an "
+          "AI model write the answer</i> you can switch on a large language "
+          "model (off by default). The model then runs the research loop "
+          "itself, using this program's search engine as its tools "
+          "(search, read a passage, list the files), and writes a free-text "
+          "answer that cites passage ids. Paste an API key; the program "
+          "recognises the provider from the key, so no setting is needed:"),
+    ("table", [
+        ["Key starts with", "Provider", "Cost / where to get it"],
+        ["AIza", "Google Gemini", "<b>free tier</b>: aistudio.google.com/"
+         "apikey (sign in with a Google account, “Create API key”)"],
+        ["gsk_", "Groq (Llama 3.3 70B)", "<b>free tier</b>: "
+         "console.groq.com/keys"],
+        ["sk-or-", "OpenRouter", "free models available: openrouter.ai"],
+        ["sk-ant-", "Anthropic Claude", "paid"],
+        ["sk-", "OpenAI", "paid"],
+    ]),
+    ("p", "The key can also be set once as an environment variable "
+          "(GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, "
+          "ANTHROPIC_API_KEY or OPENAI_API_KEY); the optional <i>Model</i> "
+          "field overrides the provider's default model. Gemini, Groq and "
+          "OpenRouter are called with Python's built-in urllib, so they need "
+          "no extra library. Only the question and the passages the model "
+          "asks for are sent. If anything goes wrong (wrong key, no network, "
+          "quota used up) the offline agent answers instead and a note above "
+          "the answer says why."),
     ("h2", "Collection insights"),
     ("p", "Headline numbers, files per type, the largest documents, the "
           "distribution of passage lengths, the most common words and a "
@@ -156,8 +179,9 @@ MANUAL_SECTIONS = [
           "passages. Below the graph you can pick a name to list every "
           "passage that mentions it, a quick way to answer \u201cwhat is "
           "Tomas working on?\u201d."),
-    ("shot", ("graph", "The team clusters on the left, the technical "
-                       "topics on the right.")),
+    ("shot", ("graph", "Team members form a tight cluster linked to the "
+                       "technical topics they work on; the product and the "
+                       "lecture topics form their own groups.")),
     ("h2", "Evaluation"),
     ("p", "Measures how good the search is on questions whose answer "
           "location you know. The table is editable (add rows directly) or "
@@ -168,7 +192,7 @@ MANUAL_SECTIONS = [
           "3, red = lower or missed) and a comparison of each ranker alone "
           "against the fusion. The toggle <i>Also test different passage "
           "sizes</i> re-indexes the collection with four passage sizes."),
-    ("shot", ("evaluation", "Evaluation of the 28 sample questions.", 0.6)),
+    ("shot", ("evaluation", "Evaluation of the 28 sample questions.", 0.5)),
     ("h1", "3. Command line"),
     ("p", "Everything except the charts also works without a browser. The "
           "first argument is always the folder to search:"),
@@ -232,8 +256,9 @@ MANUAL_SECTIONS = [
     ("code", TEST_COMMANDS),
     ("p", "The test suite covers the stemmer, sentence splitting, chunking, "
           "PDF cleaning, the cache, BM25 (by hand), RRF, the search engine, "
-          "the agent, the CLI, the charts and the Claude tool loop (with a "
-          "fake client, so no key or network is needed). "
+          "the agent, the CLI, the charts, provider detection and both AI "
+          "tool loops (with fake API replies, so no key or network is "
+          "needed). "
           "<font face='Courier'>tools/check_style.py</font> enforces the "
           "rubric: PEP 8, a docstring on every module, class and function, "
           "and no function longer than 30 lines."),
@@ -244,8 +269,9 @@ MANUAL_SECTIONS = [
         "The stemmer and stopword list are English only.",
         "The offline agent quotes sentences; it does not combine facts into "
         "new sentences. Questions whose answer uses completely different "
-        "words may be missed (the optional Claude mode handles these "
-        "better).",
+        "words may be missed (the optional AI mode handles these "
+        "better). Free AI tiers have rate limits; the program waits and "
+        "retries briefly, then falls back to the offline agent.",
         "Everything is kept in memory, which is fine for hundreds of files "
         "but not designed for millions of pages.",
     ]),
@@ -285,10 +311,11 @@ AI_STATEMENT = [
         "checks and the app in a browser while building it.",
     ]),
     ("h2", "Inside the program"),
-    ("p", "The program itself works without AI. The optional \u201cUse "
-          "Claude\u201d switch on the Ask page (off by default) sends the "
-          "question and the passages Claude requests to the Anthropic API, "
-          "using the user's own API key."),
+    ("p", "The program itself works without AI. The optional \u201cUse an "
+          "AI model\u201d switch on the Ask page (off by default) sends the "
+          "question and the passages the model requests to the provider of "
+          "the user's own API key (for example Google Gemini, which has a "
+          "free tier)."),
     ("h2", "Relation to Company Brain"),
     ("p", "The idea is based on Company Brain, an open-source TypeScript "
           "project I help maintain. No code from Company Brain was copied; "

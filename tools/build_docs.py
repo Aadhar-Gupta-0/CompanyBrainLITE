@@ -47,9 +47,10 @@ def make_styles():
                               leading=16, alignment=TA_CENTER,
                               textColor=colors.HexColor("#555555")))
     styles.add(ParagraphStyle("H1", parent=styles["Heading1"],
-                              textColor=ACCENT, spaceBefore=10))
+                              textColor=ACCENT, spaceBefore=10,
+                              keepWithNext=1))
     styles.add(ParagraphStyle("H2", parent=styles["Heading2"],
-                              spaceBefore=6))
+                              spaceBefore=6, keepWithNext=1))
     styles.add(ParagraphStyle("Body", parent=styles["BodyText"],
                               fontSize=10, leading=14.5, spaceAfter=5))
     styles.add(ParagraphStyle("Caption", parent=styles["Italic"],
@@ -109,7 +110,7 @@ def evaluation_tables(styles):
         [row["method"]] + [f"{row[c]:.3f}" for c in columns]
         for _, row in comparison.iterrows()]
     sweep_rows = [["Passage size", "Passages"] + columns] + [
-        [f"{row['chunk_words']} words", str(row["passages"])] +
+        [f"{int(row['chunk_words'])} words", str(int(row["passages"]))] +
         [f"{row[c]:.3f}" for c in columns] for _, row in sweep.iterrows()]
     return [KeepTogether([Paragraph("Each ranker alone and fused "
                                     "(28 questions)", styles["H2"]),
@@ -133,7 +134,7 @@ def render_block(block, styles):
     if kind == "code":
         return [Preformatted(content, styles["CodeBlock"])]
     if kind == "table":
-        return [data_table(content), Spacer(1, 8)]
+        return [KeepTogether([data_table(content), Spacer(1, 8)])]
     if kind == "shot":
         name, caption, *fraction = content
         width = CONTENT_WIDTH * (fraction[0] if fraction else 1.0)

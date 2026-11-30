@@ -11,7 +11,7 @@ page the user selected. The pages themselves live in the ``views`` folder.
 
 import streamlit as st
 
-from brainlite.ui import apply_style, sidebar_collection
+from brainlite.ui import apply_style, sidebar_collection, theme_toggle
 
 
 PAGES = [
@@ -37,6 +37,7 @@ def main():
     st.sidebar.markdown("## \U0001F9E0 Company Brain Lite")
     st.sidebar.caption("Ask your folder a question. "
                        "Get the exact source back.")
+    theme_toggle()
     st.session_state["brain"] = sidebar_collection()
     navigation.run()
 

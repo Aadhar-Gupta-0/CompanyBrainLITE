@@ -66,9 +66,12 @@ def add_ask_command(commands):
     ask = commands.add_parser("ask", help="get a written, cited answer")
     ask.add_argument("folder", help="folder with the documents")
     ask.add_argument("question", help="your question (use quotes)")
-    ask.add_argument("--claude", action="store_true",
-                     help="let Claude research the question (needs "
-                          "ANTHROPIC_API_KEY); falls back to offline mode")
+    ask.add_argument("--ai", "--claude", action="store_true", dest="ai",
+                     help="let an AI model research the question; the key "
+                          "comes from --key or GEMINI_API_KEY, GROQ_API_KEY,"
+                          " ANTHROPIC_API_KEY... (falls back to offline)")
+    ask.add_argument("--key", help="API key (Gemini keys are free)")
+    ask.add_argument("--model", help="override the provider's default model")
     ask.add_argument("--trace", action="store_true",
                      help="show every step the agent took")
 
@@ -104,7 +107,8 @@ def run_search(brain, arguments):
 
 def run_ask(brain, arguments):
     """Print the agent's answer, its sources and optionally its trace."""
-    result = brain.ask(arguments.question, use_claude=arguments.claude)
+    result = brain.ask(arguments.question, arguments.ai, arguments.key,
+                       model=arguments.model)
     if arguments.trace:
         print("Agent trace:")
         for step in result.steps:

@@ -45,8 +45,9 @@
   padding: 1px 7px;
   margin-left: 4px;
   font-size: 0.75rem;
-  background: rgba(59, 91, 219, 0.12);
-  color: #3b5bdb;
+  background: rgba(92, 124, 250, 0.16);
+  color: #5c7cfa;
+  white-space: nowrap;
 }
 
 .result-text {

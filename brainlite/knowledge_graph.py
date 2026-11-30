@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
 import networkx as nx  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from brainlite.text_utils import STOPWORDS, split_sentences  # noqa: E402
@@ -118,6 +119,43 @@ def strongest_links(graph, count=15):
         .head(count).reset_index(drop=True)
 
 
+def compact_layout(graph):
+    """Place the nodes so that close entities sit close together.
+
+    Kamada-Kawai places nodes at distances that follow the shortest paths.
+    Separate groups get a fixed, larger distance, so they stay apart
+    without drifting to the edge of the picture.
+    """
+    lengths = dict(nx.all_pairs_shortest_path_length(graph))
+    far = max(max(row.values()) for row in lengths.values()) + 1
+    distances = {a: {b: lengths[a].get(b, far) for b in graph}
+                 for a in graph}
+    return nx.kamada_kawai_layout(graph, dist=distances)
+
+
+def spread_labels(layout, rounds=300, char_width=0.017, height=0.1):
+    """Push nodes apart until their text labels no longer overlap.
+
+    Each label is treated as a box as wide as its text; every round,
+    overlapping pairs move away from each other a little.
+    """
+    names = list(layout)
+    points = np.array([layout[name] for name in names], dtype=float)
+    widths = np.array([char_width * len(name) + 0.05 for name in names])
+    for _ in range(rounds):
+        delta = points[:, None, :] - points[None, :, :]
+        half_widths = (widths[:, None] + widths[None, :]) / 2
+        overlap_x = half_widths - abs(delta[..., 0])
+        overlap_y = height - abs(delta[..., 1])
+        clash = (overlap_x > 0) & (overlap_y > 0)
+        np.fill_diagonal(clash, False)
+        if not clash.any():
+            break
+        direction = np.where(delta[..., 1] >= 0, 1.0, -1.0) * clash
+        points[:, 1] += 0.25 * (direction * overlap_y).sum(axis=1)
+    return dict(zip(names, points))
+
+
 def plot_graph(graph):
     """Draw the graph; node size = mentions, edge width = shared passages."""
     figure, axes = plt.subplots(figsize=(11, 6.5))
@@ -126,15 +164,15 @@ def plot_graph(graph):
         axes.text(0.5, 0.5, "Not enough shared entities to draw a graph.",
                   ha="center", va="center")
         return figure
-    layout = nx.spring_layout(graph, k=0.9, seed=7, weight="weight")
+    layout = spread_labels(compact_layout(graph))
     sizes = [250 + 90 * graph.nodes[n]["count"] for n in graph.nodes]
     widths = [0.6 + 0.8 * graph.edges[e]["weight"] for e in graph.edges]
-    nx.draw_networkx_edges(graph, layout, width=widths, alpha=0.35,
-                           edge_color="#21918c", ax=axes)
+    nx.draw_networkx_edges(graph, layout, width=widths, alpha=0.5,
+                           edge_color="#20c997", ax=axes)
     nx.draw_networkx_nodes(graph, layout, node_size=sizes, alpha=0.9,
-                           node_color="#440154", ax=axes)
+                           node_color="#5c7cfa", ax=axes)
     nx.draw_networkx_labels(graph, layout, font_size=9, ax=axes,
-                            bbox={"facecolor": "white", "alpha": 0.75,
+                            bbox={"facecolor": "white", "alpha": 0.85,
                                   "edgecolor": "none", "pad": 1})
     figure.tight_layout()
     return figure

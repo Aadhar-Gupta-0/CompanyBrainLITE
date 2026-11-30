@@ -11,8 +11,8 @@ EXAMPLE_QUERIES = ["How many vacation days do I get?",
                    "Why was the API down in October?",
                    "Which payment provider did we choose?",
                    "What does the parameter b do in BM25?"]
-RANKER_LABELS = {"BM25 (keywords)": "bm25", "TF-IDF (word overlap)": "tfidf",
-                 "LSA (meaning)": "lsa"}
+RANKER_LABELS = {"BM25 · keywords": "bm25", "TF-IDF · overlap": "tfidf",
+                 "LSA · meaning": "lsa"}
 
 
 def search_controls(brain):
@@ -22,10 +22,11 @@ def search_controls(brain):
     query = st.text_input("Your question", value=initial,
                           placeholder="e.g. How quickly are expenses paid "
                                       "back?")
-    left, middle, right = st.columns([1, 2, 2])
+    left, middle, right = st.columns([1, 3, 2], vertical_alignment="bottom")
     top_k = left.number_input("Results", 1, 30, 5)
-    chosen = middle.multiselect("Rankers to fuse", list(RANKER_LABELS),
-                                default=list(RANKER_LABELS))
+    chosen = middle.pills("Rankers to fuse", list(RANKER_LABELS),
+                          selection_mode="multi",
+                          default=list(RANKER_LABELS))
     files = right.multiselect("Only these files", brain.file_names(),
                               placeholder="All files")
     return query, int(top_k), [RANKER_LABELS[c] for c in chosen], files
@@ -34,9 +35,10 @@ def search_controls(brain):
 def example_buttons():
     """Show clickable example questions for a quick start."""
     st.caption("Try one of these:")
-    columns = st.columns(len(EXAMPLE_QUERIES))
-    for column, example in zip(columns, EXAMPLE_QUERIES):
-        if column.button(example, use_container_width=True):
+    columns = st.columns(2)
+    for number, example in enumerate(EXAMPLE_QUERIES):
+        if columns[number % 2].button(example, use_container_width=True,
+                                      icon=":material/arrow_outward:"):
             st.session_state["search_query"] = example
             st.rerun()
 

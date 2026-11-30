@@ -75,7 +75,7 @@ def new_figure(width=7.0, height=3.6):
 
 def plot_files_by_type(passages):
     """Bar chart: number of files of each type."""
-    figure, axes = new_figure(5, 3)
+    figure, axes = new_figure(5, 4.5)
     data = files_by_type(passages)
     sns.barplot(data=data, x="file_type", y="files", hue="file_type",
                 palette=PALETTE, legend=False, ax=axes)

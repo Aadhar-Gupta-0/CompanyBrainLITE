@@ -1,16 +1,9 @@
 """Collection insights page: numbers and charts about the documents."""
 
-import matplotlib.pyplot as plt
 import streamlit as st
 
 from brainlite import analytics
-from brainlite.ui import require_brain
-
-
-def show_figure(figure):
-    """Display a matplotlib figure and free its memory afterwards."""
-    st.pyplot(figure, use_container_width=True)
-    plt.close(figure)
+from brainlite.ui import require_brain, show_figure
 
 
 def headline_metrics(brain):

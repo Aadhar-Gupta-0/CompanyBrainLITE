@@ -5,8 +5,10 @@ same code for loading the collection, drawing result cards or showing
 citations.
 """
 
+import json
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -22,6 +24,22 @@ UPLOAD_FOLDER = PROJECT_ROOT / ".brainlite_cache" / "uploads"
 STYLE_FILE = Path(__file__).with_name("style.css")
 CONFIDENCE_COLOURS = {"high": "green", "medium": "orange", "low": "red",
                       "none": "gray"}
+PAGE_PATHS = ("", "ask", "insights", "graph", "evaluation")
+CHART_COLOURS = {"dark": {"text": "#e6e9f2", "grid": "#343a4a"},
+                 "light": {"text": "#1c2333", "grid": "#e3e6ee"}}
+THEME_SCRIPT = """<script>
+(() => {
+  const theme = JSON.stringify(%s);
+  const here = window.location.pathname;
+  const base = here.slice(0, here.length - %s.length);
+  for (const page of %s) {
+    const path = (base + "/" + page).replace(/[/]+/g, "/");
+    window.localStorage.setItem("stActiveTheme-" + path + "-v2", theme);
+  }
+  window.localStorage.setItem("stActiveTheme-" + here + "-v2", theme);
+  window.location.reload();
+})();
+</script>"""
 
 
 @st.cache_resource(show_spinner="Reading and indexing your documents...")
@@ -42,6 +60,64 @@ def load_brain(folder, chunk_words, fingerprint):
 def apply_style():
     """Inject the app's small custom stylesheet."""
     st.html(f"<style>{STYLE_FILE.read_text(encoding='utf-8')}</style>")
+
+
+def is_dark():
+    """Return True when the browser currently shows the dark theme."""
+    return getattr(st.context.theme, "type", None) == "dark"
+
+
+def remember_theme_choice():
+    """Toggle callback: remember which theme the user asked for."""
+    st.session_state["theme_target"] = st.session_state["dark_mode"]
+
+
+def theme_toggle():
+    """Sidebar switch between the light and the dark theme.
+
+    Streamlit keeps the chosen theme in the browser's local storage, one
+    entry per page. The switch writes that entry for every page of the app
+    and reloads, so all built-in widgets, tables and charts change
+    together.
+    """
+    target = st.session_state.pop("theme_target", None)
+    st.session_state["dark_mode"] = is_dark() if target is None else target
+    st.sidebar.toggle("🌙 Dark mode", key="dark_mode",
+                      on_change=remember_theme_choice)
+    if target is not None and target != is_dark():
+        page = str(getattr(st.context, "url", "") or "")
+        page = page.split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+        page = page if page in PAGE_PATHS else ""
+        st.html(THEME_SCRIPT % (json.dumps("Dark" if target else "Light"),
+                                json.dumps(page), json.dumps(PAGE_PATHS)),
+                unsafe_allow_javascript=True)
+
+
+def show_figure(figure):
+    """Show a matplotlib figure in the current theme, then free it.
+
+    Figures are drawn on a transparent background and their labels are
+    recoloured, so the same chart reads well in light and dark mode.
+    """
+    colours = CHART_COLOURS["dark" if is_dark() else "light"]
+    figure.patch.set_alpha(0)
+    for axes in figure.axes:
+        axes.set_facecolor("none")
+        axes.tick_params(colors=colours["text"], which="both")
+        for label in (axes.title, axes.xaxis.label, axes.yaxis.label):
+            label.set_color(colours["text"])
+        for spine in axes.spines.values():
+            spine.set_color(colours["grid"])
+        for line in axes.get_xgridlines() + axes.get_ygridlines():
+            line.set_color(colours["grid"])
+        legend = axes.get_legend()
+        if legend:
+            legend.get_frame().set_facecolor("none")
+            legend.get_frame().set_edgecolor(colours["grid"])
+            for text in legend.get_texts():
+                text.set_color(colours["text"])
+    st.pyplot(figure, use_container_width=True)
+    plt.close(figure)
 
 
 def save_uploads(uploaded_files):
@@ -144,7 +220,8 @@ def result_card(row, query, show_ranks=True):
 def render_answer(answer):
     """Show an answer with a confidence badge and a list of sources."""
     colour = CONFIDENCE_COLOURS.get(answer.confidence, "gray")
-    method = "Claude" if answer.method == "claude" else "offline agent"
+    method = ("offline agent" if answer.method == "extractive"
+              else answer.method)
     st.markdown(f":{colour}-badge[confidence: {answer.confidence}] "
                 f":gray-badge[{method}]")
     st.markdown(answer.text)

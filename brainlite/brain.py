@@ -13,8 +13,8 @@ from brainlite.chunker import build_passages
 from brainlite.config import Settings
 from brainlite.evaluation import (compare_rankers, evaluate, load_questions,
                                   summarise, sweep_chunk_sizes)
-from brainlite.llm_agent import ClaudeResearchAgent, claude_available
 from brainlite.loaders import load_folder
+from brainlite.providers import make_llm_agent
 from brainlite.search_engine import SearchEngine
 from brainlite.storage import PassageCache
 
@@ -64,25 +64,31 @@ class CompanyBrain:
         rankers = rankers or ("bm25", "tfidf", "lsa")
         return self.engine.search(query, top_k, rankers, file_filter)
 
-    def ask(self, question, use_claude=False, api_key=None,
-            file_filter=None):
+    def ask(self, question, use_ai=False, api_key=None, file_filter=None,
+            provider=None, model=None):
         """Answer a question with the research agent.
 
-        The offline agent is used unless ``use_claude`` is True *and* an API
-        key is available. If the Claude call fails for any reason (no
-        network, invalid key...), the offline agent answers instead and the
-        trace says why.
+        The offline agent is used unless ``use_ai`` is True *and* an API key
+        is available (typed in, or in an environment variable). The key's
+        provider (Gemini, Groq, Claude...) is recognised automatically; see
+        :mod:`brainlite.providers`. If the AI call fails for any reason (no
+        network, invalid key, quota...), the offline agent answers instead
+        and the trace says why.
         """
-        if not (use_claude and claude_available(api_key)):
+        if not use_ai:
             return self.agent.run(question, file_filter)
         try:
-            return ClaudeResearchAgent(self.engine, api_key).run(question)
+            ai_agent = make_llm_agent(self.engine, api_key, provider, model)
+            if ai_agent is not None:
+                return ai_agent.run(question)
+            reason = "no API key was found"
         except Exception as error:  # network, auth, rate limits, ...
-            result = self.agent.run(question, file_filter)
-            result.steps.insert(0, AgentStep(
-                "fallback", f"Claude was unavailable ({type(error).__name__})"
-                            "; used the offline agent instead."))
-            return result
+            reason = str(error)[:200] or type(error).__name__
+        result = self.agent.run(question, file_filter)
+        result.steps.insert(0, AgentStep(
+            "fallback", f"The AI model was not used ({reason}); the "
+                        "offline agent answered instead."))
+        return result
 
     def file_names(self):
         """Return the sorted list of indexed file names."""

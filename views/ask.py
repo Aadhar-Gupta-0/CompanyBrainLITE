@@ -1,36 +1,55 @@
 """Ask page: a chat with the research agent, with sources and a trace."""
 
-import os
-
 import streamlit as st
 
-from brainlite.config import DEFAULT_CLAUDE_MODEL
-from brainlite.llm_agent import claude_available
+from brainlite.providers import GET_FREE_KEY_URL, resolve_provider
 from brainlite.ui import render_answer, require_brain, result_card
 
 
-STEP_ICONS = {"plan": "\U0001F5FA️", "search": "\U0001F50E",
-              "reflect": "\U0001F501", "merge": "\U0001F517",
-              "answer": "✍️", "tool": "\U0001F6E0️",
+STEP_ICONS = {"plan": "🗺️", "search": "🔎",
+              "reflect": "🔁", "merge": "🔗",
+              "answer": "✍️", "tool": "🛠️",
               "fallback": "⚠️"}
+ASK_EXAMPLES = ["Who owns payments and when is the launch?",
+                "Why was the API down in October?",
+                "How long do I have to submit expenses?"]
 
 
-def claude_settings():
-    """Draw the optional Claude switch; return ``(use_claude, api_key)``."""
-    with st.expander("Optional: let Claude write the answer"):
-        st.caption(f"Off by default. When on, {DEFAULT_CLAUDE_MODEL} runs "
-                   "the research loop with this app's search engine as its "
-                   "tools. Only the passages it reads are sent to the API. "
-                   "Without a key the offline agent is used.")
-        use_claude = st.toggle("Use Claude", value=False)
-        typed_key = st.text_input("Anthropic API key", type="password",
-                                  help="Leave empty to use the "
-                                       "ANTHROPIC_API_KEY environment "
-                                       "variable.")
-    api_key = typed_key or os.environ.get("ANTHROPIC_API_KEY")
-    if use_claude and not claude_available(api_key):
-        st.info("No API key found, so the offline agent will answer.")
-    return use_claude, api_key or None
+def describe_key(api_key):
+    """Tell the user which provider their key (or environment) maps to."""
+    provider, found_key = resolve_provider(api_key)
+    if found_key is None:
+        st.caption("No key yet: the offline agent will answer.")
+    elif provider is None:
+        st.warning("This key is not recognised. Gemini keys start with "
+                   "`AIza`, Groq keys with `gsk_`, Claude keys with "
+                   "`sk-ant-`.")
+    else:
+        cost = "free tier" if provider.free else "paid"
+        source = "typed key" if api_key else "environment variable"
+        st.caption(f"Detected **{provider.label}** ({cost}, {source}) · "
+                   f"default model `{provider.default_model}`")
+
+
+def ai_settings():
+    """Draw the optional AI switch; return ``(use_ai, api_key, model)``."""
+    with st.expander("✨ Optional: let an AI model write the answer"):
+        st.markdown(
+            f"Off by default. Works with a **free** Google Gemini key "
+            f"([get one here]({GET_FREE_KEY_URL})) or a free Groq key, as "
+            "well as Claude, OpenAI and OpenRouter keys. The model runs the "
+            "research loop with this app's search engine as its tools; "
+            "only the passages it reads are sent to the provider.")
+        use_ai = st.toggle("Use an AI model", key="use_ai")
+        left, right = st.columns([3, 2])
+        api_key = left.text_input("API key", type="password", key="api_key",
+                                  help="Leave empty to use GEMINI_API_KEY, "
+                                       "GROQ_API_KEY, ANTHROPIC_API_KEY... "
+                                       "from the environment.")
+        model = right.text_input("Model (optional)", key="ai_model",
+                                 placeholder="provider default")
+        describe_key(api_key)
+    return use_ai, api_key.strip() or None, model.strip() or None
 
 
 def show_trace(steps):
@@ -53,9 +72,23 @@ def show_exchange(result):
     with st.chat_message("user"):
         st.markdown(result.question)
     with st.chat_message("assistant", avatar="\U0001F9E0"):
+        if result.steps and result.steps[0].action == "fallback":
+            st.warning(result.steps[0].detail, icon=":material/info:")
         render_answer(result.answer)
         show_trace(result.steps)
         show_evidence(result)
+
+
+def pick_question(history):
+    """Return the question typed, linked (``?q=``) or picked as example."""
+    question = st.chat_input("Ask about your documents...")
+    if history:
+        return question
+    if "q" in st.query_params:  # deep link: /ask?q=...
+        question = st.query_params["q"]
+        del st.query_params["q"]
+    picked = st.pills("Try asking", ASK_EXAMPLES, key="ask_example")
+    return question or picked
 
 
 def main():
@@ -65,21 +98,19 @@ def main():
                "the passages really cover it, searches again if needed and "
                "writes an answer quoting the documents.")
     brain = require_brain()
-    use_claude, api_key = claude_settings()
+    use_ai, api_key, model = ai_settings()
     history = st.session_state.setdefault("chat_history", [])
     for result in history:
         show_exchange(result)
-    question = st.chat_input("Ask about your documents...")
-    if not history and "q" in st.query_params:  # deep link: /ask?q=...
-        question = st.query_params["q"]
-        del st.query_params["q"]
+    question = pick_question(history)
     if question:
         with st.spinner("Researching..."):
-            result = brain.ask(question, use_claude, api_key)
+            result = brain.ask(question, use_ai, api_key, model=model)
         history.append(result)
         show_exchange(result)
     if history and st.button("Clear conversation"):
         history.clear()
+        st.session_state.pop("ask_example", None)
         st.rerun()
 
 

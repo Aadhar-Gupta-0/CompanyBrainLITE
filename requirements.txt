@@ -7,5 +7,6 @@ streamlit>=1.44
 matplotlib>=3.7
 seaborn>=0.13
 networkx>=3.0
-# Optional: only needed for the "Use Claude" switch in the Ask page.
+# Optional: only needed for Claude keys (sk-ant-...) in the AI mode.
+# Gemini, Groq, OpenRouter and OpenAI keys need no extra package.
 anthropic>=0.60

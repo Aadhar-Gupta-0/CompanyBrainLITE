@@ -50,7 +50,7 @@ def run_evaluation(page):
     """Press Run evaluation; use a tall window so the results fit."""
     page.get_by_role("button", name="Run evaluation").click()
     wait_for_app(page)
-    page.set_viewport_size({"width": 1400, "height": 2050})
+    page.set_viewport_size({"width": 1400, "height": 1900})
     page.wait_for_timeout(1500)
 
 
@@ -59,7 +59,8 @@ def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
-        page = browser.new_page(viewport=VIEWPORT, device_scale_factor=1.5)
+        page = browser.new_page(viewport=VIEWPORT, device_scale_factor=1.5,
+                                color_scheme="light")
         capture(page, "/?q=How+quickly+are+expense+claims+paid+back%3F",
                 "search")
         capture(page, "/ask?q=Who+owns+the+payments+integration+and+when+"
@@ -67,6 +68,10 @@ def main():
         capture(page, "/insights", "insights")
         capture(page, "/graph", "graph")
         capture(page, "/evaluation", "evaluation", run_evaluation)
+        dark = browser.new_page(viewport=VIEWPORT, device_scale_factor=1.5,
+                                color_scheme="dark")
+        capture(dark, "/?q=Why+was+the+API+down+in+October%3F",
+                "search_dark")
         browser.close()
     return 0
 
