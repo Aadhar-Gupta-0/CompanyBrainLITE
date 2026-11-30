@@ -1,14 +1,17 @@
 """Shared Streamlit building blocks used by every page of the app.
 
 Keeping these helpers in one module means the five pages do not repeat the
-same code for loading the collection, drawing result cards or showing
-citations.
+same code for loading the collection, drawing page headers, result rows,
+answers or the theme switch. All visual styling lives in ``style.css``;
+the colours it uses are filled in here for the active (light/dark) theme.
 """
 
+import html
 import json
+import os
+import re
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -22,11 +25,16 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FOLDER = PROJECT_ROOT / "sample_docs"
 UPLOAD_FOLDER = PROJECT_ROOT / ".brainlite_cache" / "uploads"
 STYLE_FILE = Path(__file__).with_name("style.css")
-CONFIDENCE_COLOURS = {"high": "green", "medium": "orange", "low": "red",
-                      "none": "gray"}
 PAGE_PATHS = ("", "ask", "insights", "graph", "evaluation")
-CHART_COLOURS = {"dark": {"text": "#e6e9f2", "grid": "#343a4a"},
-                 "light": {"text": "#1c2333", "grid": "#e3e6ee"}}
+PALETTES = {
+    "light": {"text": "#1d1d1f", "muted": "#6e6e73", "line": "#e3e3e8",
+              "surface": "#f5f5f7", "accent": "#0a7799",
+              "accent-soft": "rgba(10, 119, 153, 0.13)"},
+    "dark": {"text": "#f5f5f7", "muted": "#98989d", "line": "#2a2a2e",
+             "surface": "#141416", "accent": "#5cc8ff",
+             "accent-soft": "rgba(92, 200, 255, 0.17)"},
+}
+CITATION = re.compile(r"\[(\d+)\]")
 THEME_SCRIPT = """<script>
 (() => {
   const theme = JSON.stringify(%s);
@@ -57,22 +65,48 @@ def load_brain(folder, chunk_words, fingerprint):
     return CompanyBrain.open(folder, settings)
 
 
-def apply_style():
-    """Inject the app's small custom stylesheet."""
-    st.html(f"<style>{STYLE_FILE.read_text(encoding='utf-8')}</style>")
+def secrets_to_environment():
+    """Copy hosted secrets (e.g. ``GEMINI_API_KEY``) into the environment.
+
+    On Streamlit Community Cloud, API keys are stored as "secrets". The
+    AI providers look for keys in environment variables, so this makes a
+    hosted key work exactly like a key set on a laptop. Without a secrets
+    file nothing happens.
+    """
+    try:
+        items = dict(st.secrets)
+    except Exception:  # no secrets file: running locally
+        return
+    for name, value in items.items():
+        if isinstance(value, str) and name.isupper():
+            os.environ.setdefault(name, value)
 
 
+# ------------------------------------------------------------------ theme
 def is_dark():
     """Return True when the browser currently shows the dark theme."""
     return getattr(st.context.theme, "type", None) == "dark"
 
 
+def palette():
+    """Return the colour palette of the active theme."""
+    return PALETTES["dark" if is_dark() else "light"]
+
+
+def apply_style():
+    """Inject the stylesheet with the active theme's colour variables."""
+    variables = "".join(f"--{name}: {value};"
+                        for name, value in palette().items())
+    css = STYLE_FILE.read_text(encoding="utf-8")
+    st.html(f"<style>:root {{{variables}}}\n{css}</style>")
+
+
 def remember_theme_choice():
-    """Toggle callback: remember which theme the user asked for."""
-    st.session_state["theme_target"] = st.session_state["dark_mode"]
+    """Callback: remember which theme the user asked for."""
+    st.session_state["theme_target"] = st.session_state["appearance"]
 
 
-def theme_toggle():
+def theme_switch():
     """Sidebar switch between the light and the dark theme.
 
     Streamlit keeps the chosen theme in the browser's local storage, one
@@ -81,43 +115,53 @@ def theme_toggle():
     together.
     """
     target = st.session_state.pop("theme_target", None)
-    st.session_state["dark_mode"] = is_dark() if target is None else target
-    st.sidebar.toggle("🌙 Dark mode", key="dark_mode",
-                      on_change=remember_theme_choice)
-    if target is not None and target != is_dark():
+    current = "Dark" if is_dark() else "Light"
+    st.session_state["appearance"] = target or current
+    st.sidebar.segmented_control("Appearance", ["Light", "Dark"],
+                                 key="appearance",
+                                 on_change=remember_theme_choice)
+    if target and target != current:
         page = str(getattr(st.context, "url", "") or "")
         page = page.split("?")[0].rstrip("/").rsplit("/", 1)[-1]
         page = page if page in PAGE_PATHS else ""
-        st.html(THEME_SCRIPT % (json.dumps("Dark" if target else "Light"),
-                                json.dumps(page), json.dumps(PAGE_PATHS)),
+        st.html(THEME_SCRIPT % (json.dumps(target), json.dumps(page),
+                                json.dumps(PAGE_PATHS)),
                 unsafe_allow_javascript=True)
 
 
-def show_figure(figure):
-    """Show a matplotlib figure in the current theme, then free it.
+# ----------------------------------------------------------- typography
+def page_header(eyebrow, title, subtitle=""):
+    """Draw a page header: small label, large title, quiet subtitle.
 
-    Figures are drawn on a transparent background and their labels are
-    recoloured, so the same chart reads well in light and dark mode.
+    ``title`` may contain one ``<em>`` word, shown in the accent colour.
     """
-    colours = CHART_COLOURS["dark" if is_dark() else "light"]
-    figure.patch.set_alpha(0)
-    for axes in figure.axes:
-        axes.set_facecolor("none")
-        axes.tick_params(colors=colours["text"], which="both")
-        for label in (axes.title, axes.xaxis.label, axes.yaxis.label):
-            label.set_color(colours["text"])
-        for spine in axes.spines.values():
-            spine.set_color(colours["grid"])
-        for line in axes.get_xgridlines() + axes.get_ygridlines():
-            line.set_color(colours["grid"])
-        legend = axes.get_legend()
-        if legend:
-            legend.get_frame().set_facecolor("none")
-            legend.get_frame().set_edgecolor(colours["grid"])
-            for text in legend.get_texts():
-                text.set_color(colours["text"])
-    st.pyplot(figure, use_container_width=True)
-    plt.close(figure)
+    sub = f"<p class='cb-sub'>{subtitle}</p>" if subtitle else ""
+    st.html(f"<div class='cb-header'><div class='cb-eyebrow'>{eyebrow}"
+            f"</div><h1 class='cb-title'>{title}</h1>{sub}</div>")
+
+
+def section(title, caption=""):
+    """Draw a section heading with a hairline above it."""
+    text = f"<p>{caption}</p>" if caption else ""
+    st.html(f"<div class='cb-section'><h3>{title}</h3>{text}</div>")
+
+
+def stat_row(numbers):
+    """Draw a row of large numbers with small labels under them."""
+    cells = "".join(
+        f"<div class='cb-stat'><div class='cb-stat-value'>{value}</div>"
+        f"<div class='cb-stat-label'>{html.escape(label)}</div></div>"
+        for label, value in numbers.items())
+    st.html(f"<div class='cb-stats'>{cells}</div>")
+
+
+# --------------------------------------------------------------- sidebar
+def sidebar_brand():
+    """Draw the wordmark at the top of the sidebar."""
+    st.sidebar.html("<div class='cb-brand'><span class='cb-brand-mark'>"
+                    "</span>Company Brain <span class='lite'>Lite</span>"
+                    "</div><p class='cb-tagline'>Ask your folder a "
+                    "question. Get the exact source back.</p>")
 
 
 def save_uploads(uploaded_files):
@@ -131,10 +175,10 @@ def save_uploads(uploaded_files):
 
 def choose_folder():
     """Sidebar widgets to pick a folder path or upload files."""
-    source = st.sidebar.radio("Documents", ["Folder on this computer",
-                                            "Upload files"],
-                              horizontal=True, label_visibility="collapsed")
-    if source == "Upload files":
+    source = st.sidebar.segmented_control(
+        "Source", ["Folder", "Upload"], default="Folder",
+        label_visibility="collapsed")
+    if source == "Upload":
         uploaded = st.sidebar.file_uploader(
             "PDF, TXT or Markdown", type=["pdf", "txt", "md"],
             accept_multiple_files=True)
@@ -147,7 +191,7 @@ def choose_folder():
 
 def sidebar_collection():
     """Render the sidebar and return the loaded brain (or ``None``)."""
-    st.sidebar.markdown("### \U0001F4C2 Your collection")
+    st.sidebar.html("<div class='cb-label'>COLLECTION</div>")
     folder = choose_folder()
     with st.sidebar.expander("Indexing settings"):
         chunk_words = st.slider("Passage size (words)", 40, 300, 120, 20,
@@ -156,7 +200,7 @@ def sidebar_collection():
         if st.button("Re-index from scratch", use_container_width=True):
             load_brain.clear()
     if folder is None:
-        st.sidebar.info("Upload some files to begin.")
+        st.sidebar.caption("Upload some files to begin.")
         return None
     try:
         brain = load_brain(str(folder), chunk_words,
@@ -171,65 +215,67 @@ def sidebar_collection():
 def show_collection_summary(brain):
     """Show indexed/skipped file counts in the sidebar."""
     report = brain.report
-    st.sidebar.success(f"**{len(report.loaded)}** files · "
-                       f"**{len(brain.passages)}** passages · "
-                       f"indexed in {brain.build_seconds:.2f}s")
+    skipped = (f"<br>{len(report.skipped)} skipped (no readable text)"
+               if report.skipped else "")
+    st.sidebar.html(f"<div class='cb-status'><b>{len(report.loaded)}</b> "
+                    f"files · <b>{len(brain.passages)}</b> passages<br>"
+                    f"indexed in {brain.build_seconds:.2f}s{skipped}</div>")
     if report.skipped:
-        with st.sidebar.expander(f"⚠️ {len(report.skipped)} file(s)"
-                                 " skipped"):
+        with st.sidebar.expander("Skipped files"):
             for name, reason in report.skipped.items():
-                st.markdown(f"**{name}** — {reason}")
+                st.caption(f"**{name}** — {reason}")
 
 
-def location_label(row):
-    """Return "file · p. 3" for PDFs and "file · § section"
-    otherwise."""
+# --------------------------------------------------------------- results
+def location_parts(row):
+    """Return ``(file, where)``: the file name and its page or section."""
     if str(row["file_name"]).endswith(".pdf"):
-        return f"{row['file_name']} · p. {int(row['page'])}"
-    section = row.get("section") or ""
-    return f"{row['file_name']}" + (f" · § {section}"
-                                    if section else "")
+        return row["file_name"], f"Page {int(row['page'])}"
+    return row["file_name"], row.get("section") or ""
 
 
-def ranker_badges(row):
-    """Return small HTML badges with each ranker's own position."""
-    badges = []
+def ranker_positions(row):
+    """Return "BM25 1 · TF-IDF 2 · LSA 1": each ranker's own position."""
+    parts = []
     for name, label in (("bm25", "BM25"), ("tfidf", "TF-IDF"),
                         ("lsa", "LSA")):
         rank = row.get(f"{name}_rank")
-        text = f"#{int(rank)}" if pd.notna(rank) else "–"
-        badges.append(f"<span class='badge'>{label} {text}</span>")
-    return " ".join(badges)
+        parts.append(f"{label} {int(rank) if pd.notna(rank) else '–'}")
+    return " · ".join(parts)
 
 
 def result_card(row, query, show_ranks=True):
-    """Draw one search result as a card with highlighted query words."""
+    """Draw one search result as a row with highlighted query words."""
     text = highlight_terms(row["text"], query).replace("\n", "<br>")
-    ranks = ranker_badges(row) if show_ranks else ""
+    file_name, where = location_parts(row)
+    ranks = (f"<span class='cb-rankers'>{ranker_positions(row)}</span>"
+             if show_ranks else "")
     st.html(f"""
-    <div class="result-card">
-      <div class="result-head">
-        <span class="result-rank">{int(row['rank'])}</span>
-        <span class="result-source">{location_label(row)}</span>
-        <span class="result-score">{ranks}</span>
+    <article class="cb-result">
+      <div class="cb-result-head">
+        <span class="cb-rank">{int(row['rank']):02d}</span>
+        <span class="cb-source">{html.escape(file_name)}</span>
+        <span class="cb-where">{html.escape(str(where))}</span>{ranks}
       </div>
-      <div class="result-text">{text}</div>
-    </div>""")
+      <div class="cb-text">{text}</div>
+    </article>""")
 
 
 def render_answer(answer):
-    """Show an answer with a confidence badge and a list of sources."""
-    colour = CONFIDENCE_COLOURS.get(answer.confidence, "gray")
-    method = ("offline agent" if answer.method == "extractive"
+    """Show an answer with its confidence, its author and its sources."""
+    method = ("Offline agent" if answer.method == "extractive"
               else answer.method)
-    st.markdown(f":{colour}-badge[confidence: {answer.confidence}] "
-                f":gray-badge[{method}]")
-    st.markdown(answer.text)
-    if answer.citations:
-        sources = "  \n".join(f"**[{c.number}]** {c.label()}"
-                              f" · `{c.passage_id}`"
-                              for c in answer.citations)
-        st.caption(sources)
+    accent = " is-accent" if answer.confidence in ("high", "medium") else ""
+    text = CITATION.sub(r"<span class='cb-cite'>[\1]</span>",
+                        html.escape(answer.text))
+    sources = "".join(f"<li><b>{c.number}</b>{html.escape(c.label())} "
+                      f"<code>{c.passage_id}</code></li>"
+                      for c in answer.citations)
+    st.html(f"<div class='cb-answer-meta'><span class='cb-pill{accent}'>"
+            f"{answer.confidence.capitalize()} confidence</span>"
+            f"<span class='cb-pill'>{html.escape(method)}</span></div>"
+            f"<div class='cb-answer'>{text}</div>"
+            + (f"<ul class='cb-sources'>{sources}</ul>" if sources else ""))
 
 
 def require_brain():

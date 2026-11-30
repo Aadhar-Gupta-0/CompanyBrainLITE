@@ -4,3 +4,4 @@
 *.png binary
 *.zip binary
 run_app.bat text eol=crlf
+docs/PROJECT_GUIDE.md export-ignore

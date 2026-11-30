@@ -2,23 +2,23 @@
 
 The functions in the first half return pandas DataFrames (easy to test and
 to show as tables); the functions in the second half turn those tables into
-matplotlib/seaborn figures for the "Collection Insights" page.
+Altair (Vega-Lite) charts for the "Insights" page. The charts take their
+colours from the app's theme, so they match light and dark mode, and they
+keep only what carries information: no frames, few grid lines, direct
+labels.
 """
 
 from collections import Counter
 
-import matplotlib
+import altair as alt
+import pandas as pd
 
-matplotlib.use("Agg")  # draw off-screen; Streamlit displays the figures
-
-import matplotlib.pyplot as plt  # noqa: E402  (must follow matplotlib.use)
-import pandas as pd  # noqa: E402
-import seaborn as sns  # noqa: E402
-
-from brainlite.text_utils import tokenize  # noqa: E402
+from brainlite.text_utils import tokenize
 
 
-PALETTE = "crest"
+AXIS = {"domain": False, "ticks": False, "labelPadding": 6,
+        "titleFontWeight": 500, "titlePadding": 10}
+BAR_HEIGHT = 26
 
 
 # ------------------------------------------------------------------ tables
@@ -65,64 +65,73 @@ def term_by_file(passages, terms):
     return pd.DataFrame.from_dict(rows, orient="index", columns=terms)
 
 
-# ----------------------------------------------------------------- figures
-def new_figure(width=7.0, height=3.6):
-    """Create a figure and axes with the app's common style."""
-    sns.set_theme(style="whitegrid", context="notebook")
-    figure, axes = plt.subplots(figsize=(width, height))
-    return figure, axes
+# ------------------------------------------------------------------ charts
+def finish(chart, height):
+    """Apply the shared, minimal look to a chart."""
+    return chart.properties(height=height).configure_view(
+        strokeWidth=0).configure_axis(**AXIS)
+
+
+def ranked_bars(data, label, value, title):
+    """Horizontal bars, largest first, with the value printed at the end."""
+    base = alt.Chart(data).encode(
+        y=alt.Y(f"{label}:N", sort="-x", title=None,
+                axis=alt.Axis(labelLimit=260, labelOverlap=False)),
+        x=alt.X(f"{value}:Q", title=title,
+                axis=alt.Axis(grid=True, tickCount=4)))
+    bars = base.mark_bar(cornerRadiusEnd=2, height=BAR_HEIGHT * 0.42)
+    labels = base.mark_text(align="left", dx=5, fontSize=11,
+                            opacity=0.7).encode(text=f"{value}:Q")
+    return finish(alt.layer(bars, labels),
+                  max(120, BAR_HEIGHT * len(data)))
 
 
 def plot_files_by_type(passages):
     """Bar chart: number of files of each type."""
-    figure, axes = new_figure(5, 4.5)
     data = files_by_type(passages)
-    sns.barplot(data=data, x="file_type", y="files", hue="file_type",
-                palette=PALETTE, legend=False, ax=axes)
-    axes.set(xlabel="File type", ylabel="Files", title="Files by type")
-    figure.tight_layout()
-    return figure
+    data["file_type"] = data["file_type"].str.upper()
+    return ranked_bars(data, "file_type", "files", "Files")
 
 
 def plot_passage_lengths(passages):
     """Histogram of passage lengths in words."""
-    figure, axes = new_figure()
-    sns.histplot(passages["n_words"], bins=25, color="#2a788e", ax=axes)
-    axes.set(xlabel="Words per passage", ylabel="Passages",
-             title="Passage length distribution")
-    figure.tight_layout()
-    return figure
+    chart = alt.Chart(passages).mark_bar(
+        cornerRadiusTopLeft=2, cornerRadiusTopRight=2, opacity=0.85,
+        binSpacing=3).encode(
+        x=alt.X("n_words:Q", bin=alt.Bin(maxbins=20),
+                title="Words per passage"),
+        y=alt.Y("count():Q", title="Passages",
+                axis=alt.Axis(grid=True, tickCount=4)))
+    return finish(chart, 240)
 
 
 def plot_top_terms(passages, count=20):
     """Horizontal bar chart of the most common words."""
-    figure, axes = new_figure(7, 5)
-    data = top_terms(passages, count)
-    sns.barplot(data=data, y="term", x="count", hue="term",
-                palette=PALETTE, legend=False, ax=axes)
-    axes.set(xlabel="Occurrences", ylabel="", title="Most common words")
-    figure.tight_layout()
-    return figure
+    return ranked_bars(top_terms(passages, count), "term", "count",
+                       "Occurrences")
 
 
 def plot_words_per_file(passages, count=15):
     """Horizontal bar chart of the largest files by word count."""
-    figure, axes = new_figure(7, 4.5)
     data = passages_per_file(passages).head(count)
-    sns.barplot(data=data, y="file_name", x="words", hue="file_name",
-                palette=PALETTE, legend=False, ax=axes)
-    axes.set(xlabel="Words", ylabel="", title="Largest documents")
-    figure.tight_layout()
-    return figure
+    return ranked_bars(data, "file_name", "words", "Words")
 
 
 def plot_term_heatmap(passages, count=12):
     """Heatmap: which of the top words appear in which file."""
     terms = top_terms(passages, count)["term"].tolist()
-    matrix = term_by_file(passages, terms)
-    figure, axes = new_figure(8, max(3, 0.38 * len(matrix) + 1.5))
-    sns.heatmap(matrix, cmap="YlGnBu", annot=True, fmt="d", cbar=False,
-                linewidths=0.5, ax=axes)
-    axes.set(title="Where the most common words appear")
-    figure.tight_layout()
-    return figure
+    matrix = term_by_file(passages, terms).rename_axis("file").reset_index()
+    data = matrix.melt(id_vars="file", var_name="term", value_name="count")
+    base = alt.Chart(data).encode(
+        x=alt.X("term:N", sort=terms, title=None,
+                axis=alt.Axis(labelAngle=-40, orient="top",
+                              labelOverlap=False)),
+        y=alt.Y("file:N", title=None,
+                axis=alt.Axis(labelLimit=260, labelOverlap=False)))
+    cells = base.mark_rect(cornerRadius=2, stroke=None).encode(
+        color=alt.Color("count:Q", legend=None))
+    text = base.mark_text(fontSize=10).encode(
+        text=alt.condition("datum.count > 0", "count:Q", alt.value("")),
+        color=alt.condition("datum.count > 4", alt.value("white"),
+                            alt.value("#86868b")))
+    return finish(alt.layer(cells, text), 28 * len(matrix) + 20)

@@ -11,16 +11,10 @@ import re
 from collections import Counter
 from itertools import combinations
 
-import matplotlib
+import networkx as nx
+import pandas as pd
 
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt  # noqa: E402
-import networkx as nx  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-
-from brainlite.text_utils import STOPWORDS, split_sentences  # noqa: E402
+from brainlite.text_utils import STOPWORDS, split_sentences
 
 
 CAPITALISED_RUN = re.compile(r"\b[A-Z][a-zA-Z0-9]+(?:\s+[A-Z][a-zA-Z0-9]+)*")
@@ -32,6 +26,17 @@ IGNORED_ENTITIES = frozenset({
     "Notes", "Action", "Actions", "Decision", "Decisions", "Owner", "Yes",
     "No", "If", "When", "We", "Our", "All", "Each", "For", "In", "On",
 })
+
+
+NAME_WORD = re.compile(r"^[A-Z][a-z]+$")
+NOT_A_SURNAME = frozenset({
+    "Pass", "Union", "University", "Native", "Promoter", "Score", "Handbook",
+    "Report", "Fusion", "Rank", "Team", "Board", "Day", "Week", "Office",
+    "Portal", "Card", "City", "Station", "Library", "Studio", "Centre",
+    "Center", "Group", "School", "App", "Service", "Policy", "Plan", "Store",
+    "Street", "Road", "Lab", "Labs", "Bank", "Cloud", "Search", "Swap",
+    "Checklist", "Retrospective", "Kickoff", "Review", "Support", "Manager"})
+DOCUMENT_LIMIT = 16
 
 
 def clean_entity(candidate):
@@ -119,60 +124,55 @@ def strongest_links(graph, count=15):
         .head(count).reset_index(drop=True)
 
 
-def compact_layout(graph):
-    """Place the nodes so that close entities sit close together.
+def entity_kind(entity):
+    """Guess whether an entity is a person ("Maya Chen") or a topic.
 
-    Kamada-Kawai places nodes at distances that follow the shortest paths.
-    Separate groups get a fixed, larger distance, so they stay apart
-    without drifting to the edge of the picture.
+    A person is two capitalised words such as a first name and a surname,
+    where the second word is not a common noun like "University".
+
+    >>> entity_kind("Maya Chen"), entity_kind("Northbridge University")
+    ('person', 'topic')
     """
-    lengths = dict(nx.all_pairs_shortest_path_length(graph))
-    far = max(max(row.values()) for row in lengths.values()) + 1
-    distances = {a: {b: lengths[a].get(b, far) for b in graph}
-                 for a in graph}
-    return nx.kamada_kawai_layout(graph, dist=distances)
+    words = entity.split()
+    if (len(words) == 2 and all(NAME_WORD.match(w) for w in words)
+            and words[1] not in NOT_A_SURNAME):
+        return "person"
+    return "topic"
 
 
-def spread_labels(layout, rounds=300, char_width=0.017, height=0.1):
-    """Push nodes apart until their text labels no longer overlap.
+def mentions_by_file(passages, entities):
+    """Return ``{(file, entity): passages}`` for the given entities."""
+    counts = Counter()
+    for row in passages.itertuples():
+        for entity in extract_entities(row.text) & entities:
+            counts[(row.file_name, entity)] += 1
+    return counts
 
-    Each label is treated as a box as wide as its text; every round,
-    overlapping pairs move away from each other a little.
+
+def graph_payload(passages, max_entities=25, min_shared=1):
+    """Return the nodes and links drawn by the interactive graph.
+
+    The picture has four stages, left to right: the collection, its
+    documents, the people and the topics. Documents are linked to the
+    entities they mention; entities that appear in the same passage are
+    linked to each other ("co-mentioned").
     """
-    names = list(layout)
-    points = np.array([layout[name] for name in names], dtype=float)
-    widths = np.array([char_width * len(name) + 0.05 for name in names])
-    for _ in range(rounds):
-        delta = points[:, None, :] - points[None, :, :]
-        half_widths = (widths[:, None] + widths[None, :]) / 2
-        overlap_x = half_widths - abs(delta[..., 0])
-        overlap_y = height - abs(delta[..., 1])
-        clash = (overlap_x > 0) & (overlap_y > 0)
-        np.fill_diagonal(clash, False)
-        if not clash.any():
-            break
-        direction = np.where(delta[..., 1] >= 0, 1.0, -1.0) * clash
-        points[:, 1] += 0.25 * (direction * overlap_y).sum(axis=1)
-    return dict(zip(names, points))
-
-
-def plot_graph(graph):
-    """Draw the graph; node size = mentions, edge width = shared passages."""
-    figure, axes = plt.subplots(figsize=(11, 6.5))
-    axes.axis("off")
-    if graph.number_of_nodes() == 0:
-        axes.text(0.5, 0.5, "Not enough shared entities to draw a graph.",
-                  ha="center", va="center")
-        return figure
-    layout = spread_labels(compact_layout(graph))
-    sizes = [250 + 90 * graph.nodes[n]["count"] for n in graph.nodes]
-    widths = [0.6 + 0.8 * graph.edges[e]["weight"] for e in graph.edges]
-    nx.draw_networkx_edges(graph, layout, width=widths, alpha=0.5,
-                           edge_color="#20c997", ax=axes)
-    nx.draw_networkx_nodes(graph, layout, node_size=sizes, alpha=0.9,
-                           node_color="#5c7cfa", ax=axes)
-    nx.draw_networkx_labels(graph, layout, font_size=9, ax=axes,
-                            bbox={"facecolor": "white", "alpha": 0.85,
-                                  "edgecolor": "none", "pad": 1})
-    figure.tight_layout()
-    return figure
+    top = entity_table(passages).head(max_entities)
+    keep = set(top["entity"])
+    mentions = mentions_by_file(passages, keep)
+    sizes = passages.groupby("file_name")["n_words"].sum()
+    files = sorted({f for f, _ in mentions}, key=lambda f: -sizes[f])
+    files = files[:DOCUMENT_LIMIT]
+    nodes = [{"id": f"doc:{f}", "name": f.rsplit("/", 1)[-1], "path": f,
+              "kind": "document", "count": int(sizes[f])} for f in files]
+    nodes += [{"id": f"ent:{e}", "name": e, "kind": entity_kind(e),
+               "count": int(c), "files": int(n)}
+              for e, c, n in top.itertuples(index=False)]
+    links = [{"source": f"doc:{f}", "target": f"ent:{e}", "weight": int(n),
+              "type": "mention"}
+             for (f, e), n in mentions.items() if f in files]
+    graph = build_graph(passages, max_entities, min_shared)
+    links += [{"source": f"ent:{a}", "target": f"ent:{b}",
+               "weight": int(d["weight"]), "type": "related"}
+              for a, b, d in graph.edges(data=True)]
+    return {"nodes": nodes, "links": links}

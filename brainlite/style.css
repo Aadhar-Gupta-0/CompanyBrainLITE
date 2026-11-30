@@ -1,68 +1,311 @@
-/* Small visual polish for the Company Brain Lite Streamlit app. */
+/* Company Brain Lite - a quiet, typographic interface.
+   Colours come from CSS variables that ui.apply_style() fills in for the
+   active theme: --text, --muted, --line, --surface, --accent, --accent-soft.
+*/
 
-.result-card {
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 12px;
-  padding: 14px 18px;
-  margin-bottom: 12px;
-  background: rgba(127, 127, 127, 0.04);
+.block-container {
+  max-width: 1120px;
+  padding-top: 5.6rem;
+  padding-bottom: 5rem;
 }
 
-.result-head {
+h1, h2, h3 { letter-spacing: -0.022em; }
+
+/* --------------------------------------------------------------- header */
+.cb-header { margin: 0 0 1.6rem 0; }
+
+.cb-eyebrow {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
 }
 
-.result-rank {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #3b5bdb;
-  color: white;
+.cb-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.cb-title {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.08;
   font-weight: 700;
-  font-size: 0.85rem;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin: 0;
+  padding: 0;
 }
 
-.result-source {
+.cb-title em { font-style: normal; color: var(--accent); }
+
+.cb-sub {
+  max-width: 640px;
+  margin: 0.8rem 0 0 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* -------------------------------------------------------------- section */
+.cb-section {
+  margin: 2.4rem 0 0.9rem 0;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.cb-section h3 {
+  margin: 0;
+  padding: 0;
+  font-size: 1.12rem;
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.88rem;
+  color: var(--text);
 }
 
-.result-score {
-  margin-left: auto;
+.cb-section p {
+  margin: 0.3rem 0 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
 }
 
-.badge {
-  display: inline-block;
-  border-radius: 6px;
-  padding: 1px 7px;
-  margin-left: 4px;
+.cb-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 0.4rem 0;
+}
+
+/* ---------------------------------------------------------------- stats */
+.cb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 0.4rem 0 0.6rem 0;
+}
+
+.cb-stat {
+  padding: 1.1rem 1.2rem 1.15rem 0;
+  border-right: 1px solid var(--line);
+  margin-right: 1.2rem;
+}
+
+.cb-stat:last-child { border-right: none; margin-right: 0; }
+
+.cb-stat-value {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-stat-label {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* -------------------------------------------------------------- results */
+.cb-meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0.8rem 0;
+}
+
+.cb-result {
+  padding: 1.15rem 0 1.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.cb-result-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.cb-rank {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
   font-size: 0.75rem;
-  background: rgba(92, 124, 250, 0.16);
-  color: #5c7cfa;
+  color: var(--accent);
+  min-width: 1.4rem;
+}
+
+.cb-source {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.cb-where { font-size: 0.85rem; color: var(--muted); }
+
+.cb-rankers {
+  margin-left: auto;
+  font-family: "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
   white-space: nowrap;
 }
 
-.result-text {
-  line-height: 1.55;
-  font-size: 0.95rem;
+.cb-text {
+  padding-left: 2.15rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text);
+  opacity: 0.88;
 }
 
-.result-text mark {
-  background: #ffe066;
-  color: #1a1a1a;
+.cb-text mark {
+  background: var(--accent-soft);
+  color: inherit;
   border-radius: 3px;
   padding: 0 2px;
 }
 
-.trace-step {
-  font-size: 0.9rem;
-  margin: 2px 0;
+/* --------------------------------------------------------------- answer */
+.cb-answer-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+
+.cb-pill {
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  color: var(--muted);
+}
+
+.cb-pill.is-accent { color: var(--accent); border-color: var(--accent-soft); }
+
+.cb-answer {
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.cb-answer sup, .cb-cite {
+  color: var(--accent);
+  font-size: 0.72em;
+  font-weight: 600;
+}
+
+.cb-sources {
+  margin: 0.9rem 0 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.cb-sources li { padding: 0.18rem 0; }
+
+.cb-sources code, .cb-id {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: none;
+}
+
+.cb-sources b { color: var(--accent); font-weight: 600; margin-right: 0.3rem; }
+
+/* ---------------------------------------------------------------- trace */
+.cb-trace { margin: 0.2rem 0; padding: 0; list-style: none; }
+
+.cb-trace li {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  gap: 0.8rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.cb-trace li:first-child { border-top: none; }
+
+.cb-trace span {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-top: 0.2rem;
+}
+
+/* -------------------------------------------------------------- sidebar */
+.cb-brand {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cb-brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.cb-brand span.lite { color: var(--muted); font-weight: 500; }
+
+.cb-tagline {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.35rem 0 0 0;
+  line-height: 1.45;
+}
+
+.cb-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+  border-left: 2px solid var(--accent);
+  padding-left: 0.7rem;
+}
+
+.cb-status b { color: var(--text); font-weight: 600; }
+
+/* ------------------------------------------- Streamlit chrome refinements */
+[data-testid="stSidebar"] [data-testid="stExpander"] details,
+[data-testid="stMain"] [data-testid="stExpander"] details {
+  border-radius: 0.6rem;
+}
+
+[data-testid="stChatMessage"] { background: transparent; padding-left: 0; }
+
+[data-testid="stBaseButton-tertiary"] p { font-size: 0.9rem; }
+
+[data-testid="stDataFrame"] { border-radius: 0.6rem; }
+
+/* ------------------------------------------------------------ question */
+.cb-q {
+  margin: 2.2rem 0 0.9rem 0;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text);
 }

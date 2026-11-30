@@ -54,6 +54,21 @@ def run_evaluation(page):
     page.wait_for_timeout(1500)
 
 
+def select_in_graph(page):
+    """Select one person in the graph canvas so its links are shown."""
+    page.set_viewport_size({"width": 1400, "height": 1180})
+    page.wait_for_timeout(1500)
+    frame = page.frame_locator("iframe").first
+    frame.locator("canvas").wait_for()
+    page.frames[-1].evaluate("select('ent:Jonas Weber')")
+    page.wait_for_timeout(800)
+
+
+def reset_size(page):
+    """Return to the normal window size after a tall screenshot."""
+    page.set_viewport_size(VIEWPORT)
+
+
 def main():
     """Capture every page of the app."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -66,7 +81,8 @@ def main():
         capture(page, "/ask?q=Who+owns+the+payments+integration+and+when+"
                       "is+the+launch%3F", "ask", open_trace)
         capture(page, "/insights", "insights")
-        capture(page, "/graph", "graph")
+        capture(page, "/graph", "graph", select_in_graph)
+        reset_size(page)
         capture(page, "/evaluation", "evaluation", run_evaluation)
         dark = browser.new_page(viewport=VIEWPORT, device_scale_factor=1.5,
                                 color_scheme="dark")

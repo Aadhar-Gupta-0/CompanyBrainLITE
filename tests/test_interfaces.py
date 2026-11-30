@@ -60,7 +60,12 @@ def test_entities_and_graph(sample_brain):
     assert "Ruiz" not in entities
     graph = knowledge_graph.build_graph(sample_brain.passages, 20, 1)
     assert graph.has_edge("Jonas Weber", "Priya Nair")
-    assert knowledge_graph.plot_graph(graph) is not None
+    payload = knowledge_graph.graph_payload(sample_brain.passages, 20, 1)
+    kinds = {node["name"]: node["kind"] for node in payload["nodes"]}
+    assert kinds["Maya Chen"] == "person"
+    assert kinds["employee_handbook.pdf"] == "document"
+    assert {link["type"] for link in payload["links"]} == {"mention",
+                                                           "related"}
 
 
 class FakeMessages:

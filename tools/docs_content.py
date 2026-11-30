@@ -59,6 +59,8 @@ FILE_ROWS = [
     ["Path", "Contents"],
     ["app.py", "Streamlit entry point: sidebar + page navigation"],
     ["views/", "The five pages: search, ask, insights, graph, evaluation"],
+    ["brainlite/graph_view.*", "The interactive knowledge-graph canvas "
+     "(HTML + JavaScript, no external libraries) and its Python wrapper"],
     ["brainlite/", "The engine (one module per pipeline step, see above), "
      "plus brain.py (facade), cli.py, analytics.py, knowledge_graph.py, "
      "evaluation.py, ui.py, text_utils.py, config.py and the optional AI "
@@ -92,19 +94,19 @@ MANUAL_SECTIONS = [
     ("code", INSTALL_COMMANDS),
     ("p", "The app opens with the included <b>sample collection</b> "
           "(<font face='Courier'>sample_docs/</font>), the documents of a "
-          "fictional bike-sharing start-up called Orbitwise. Try the example "
-          "buttons on the Search page, or ask the agent <i>\u201cWho owns "
-          "the payments integration and when is the launch?\u201d</i>. "
-          "Stop the app with Ctrl+C in the terminal. The <b>Dark mode</b> "
-          "switch in the sidebar changes every page between a light and a "
-          "dark theme (charts included); the choice is remembered by the "
-          "browser."),
+          "fictional bike-sharing start-up called Orbitwise. The five pages "
+          "are in the bar at the top; the sidebar holds the collection and "
+          "the <b>Appearance</b> switch (Light / Dark), which changes every "
+          "page, charts included, and is remembered by the browser. Try the "
+          "example questions on the Search page, or ask the agent "
+          "<i>\u201cWho owns the payments integration and when is the "
+          "launch?\u201d</i>. Stop the app with Ctrl+C in the terminal."),
     ("shot", ("search_dark", "The same app in dark mode.", 0.62)),
     ("h2", "Using your own documents"),
     ("bullets", [
         "In the sidebar, paste the full path of any folder into "
         "<b>Folder path</b> (sub-folders are included), or choose "
-        "<b>Upload files</b> and drag files in. The program does not need "
+        "<b>Upload</b> and drag files in. The program does not need "
         "to be started inside that folder.",
         "Supported: <b>.pdf</b> (text PDFs), <b>.txt</b> and "
         "<b>.md</b>. Scanned PDFs contain only images and cannot be read "
@@ -121,11 +123,12 @@ MANUAL_SECTIONS = [
     ("h1", "2. A tour of the five pages"),
     ("h2", "Search"),
     ("p", "Type a question or keywords. The results are passages, best "
-          "first. The badges on the right show where each of the three "
+          "first. The small numbers on the right show where each of the "
+          "three "
           "rankers placed the passage <i>before</i> they were merged, "
           "which makes it easy to see why a result is there. You can choose "
           "how many results to show, which rankers to combine, and limit "
-          "the search to some files. <b>Download results as CSV</b> saves "
+          "the search to some files. <b>Download as CSV</b> saves "
           "the table. Tip: a search can be shared as a link, e.g. "
           "<font face='Courier'>http://localhost:8501/?q=parental+leave"
           "</font>."),
@@ -134,13 +137,13 @@ MANUAL_SECTIONS = [
           "taken word for word from your documents, each followed by a "
           "citation number; the sources are listed underneath with their "
           "passage id. <b>How the agent worked</b> shows every step it took "
-          "and <b>Evidence</b> the passages it read. The confidence badge "
+          "and <b>Evidence</b> the passages it read. The confidence label "
           "says how much of your question the quoted sentences cover; when "
           "nothing relevant exists the agent says so instead of guessing."),
     ("shot", ("ask", "The agent split a two-part question, searched for "
                      "each part and answered both with citations.")),
-    ("p", "<b>Optional: an AI model, free.</b> Under <i>Optional: let an "
-          "AI model write the answer</i> you can switch on a large language "
+    ("p", "<b>Optional: an AI model, free.</b> Under <i>AI model</i> on "
+          "the Ask page you can switch on a large language "
           "model (off by default). The model then runs the research loop "
           "itself, using this program's search engine as its tools "
           "(search, read a passage, list the files), and writes a free-text "
@@ -165,38 +168,49 @@ MANUAL_SECTIONS = [
           "asks for are sent. If anything goes wrong (wrong key, no network, "
           "quota used up) the offline agent answers instead and a note above "
           "the answer says why."),
-    ("h2", "Collection insights"),
-    ("p", "Headline numbers, files per type, the largest documents, the "
-          "distribution of passage lengths, the most common words and a "
-          "heatmap of which common words occur in which file. The "
-          "<i>Table</i> tab shows the full passage table."),
+    ("h2", "Insights"),
+    ("p", "Headline numbers, then two sections. <i>Composition</i>: files "
+          "per type, the largest documents and the distribution of passage "
+          "lengths. <i>Vocabulary</i>: the most common words and a heatmap "
+          "of which of them occur in which file. <i>Data</i> shows the full "
+          "tables. The charts are drawn with Altair and follow the light or "
+          "dark theme."),
     ("shot", ("insights", "Collection insights for the sample collection.",
               0.85)),
     ("h2", "Knowledge graph"),
-    ("p", "People and topics (runs of capitalised words) become nodes; two "
-          "nodes are linked when they appear in the same passage. Bigger "
-          "nodes are mentioned more often, thicker links mean more shared "
-          "passages. Below the graph you can pick a name to list every "
-          "passage that mentions it, a quick way to answer \u201cwhat is "
-          "Tomas working on?\u201d."),
-    ("shot", ("graph", "Team members form a tight cluster linked to the "
-                       "technical topics they work on; the product and the "
-                       "lecture topics form their own groups.")),
+    ("p", "An interactive map in four stages, left to right: the "
+          "collection (drawn as a slowly turning sphere of points), its "
+          "documents, the people and the topics they mention. Names are "
+          "found as runs of capitalised words; two capitalised words such "
+          "as \u201cMaya Chen\u201d are treated as a person. A line joins a "
+          "document to every name it mentions. Click any node to focus on "
+          "it: unrelated nodes fade, dashed lines show which names appear "
+          "in the same passages, and the panel on the right lists its "
+          "connections with counts. The filter box finds a name; Esc "
+          "returns to the overview. Below the graph are the rankings and a "
+          "list of every passage that mentions a chosen name, a quick way "
+          "to answer \u201cwhat is Tomas working on?\u201d. The picture is "
+          "drawn by a small self-written canvas script, so it works "
+          "offline."),
+    ("shot", ("graph", "Jonas Weber selected: the documents that mention "
+                       "him, the people and topics he appears with, and the "
+                       "inspector panel.")),
     ("h2", "Evaluation"),
     ("p", "Measures how good the search is on questions whose answer "
           "location you know. The table is editable (add rows directly) or "
           "you can upload your own CSV in this format:"),
     ("code", QUESTION_CSV),
-    ("p", "Press <b>Run evaluation</b> to get Recall@1/3/5 and MRR, a "
-          "colour-coded row per question (green = found first, yellow = top "
-          "3, red = lower or missed) and a comparison of each ranker alone "
-          "against the fusion. The toggle <i>Also test different passage "
-          "sizes</i> re-indexes the collection with four passage sizes."),
+    ("p", "Press <b>Run evaluation</b> to get Recall@1/3/5 and MRR, one "
+          "row per question with its outcome (First, Top 3, Lower or "
+          "Missed) and a comparison of each ranker alone against the "
+          "fusion. The toggle <i>Also test four passage sizes</i> "
+          "re-indexes the collection with four passage sizes."),
     ("shot", ("evaluation", "Evaluation of the 28 sample questions.", 0.5)),
     ("h1", "3. Command line"),
     ("p", "Everything except the charts also works without a browser. The "
           "first argument is always the folder to search:"),
     ("code", CLI_COMMANDS),
+    ("pagebreak", None),
     ("h1", "4. How it works"),
     ("table", PIPELINE_ROWS),
     ("h2", "BM25, written from the formula"),
@@ -307,6 +321,10 @@ AI_STATEMENT = [
         "unintended.",
         "<b>Documentation:</b> this statement and overview.pdf were drafted "
         "by the AI agent and reviewed by me.",
+        "<b>Interface design:</b> the minimal visual style follows my "
+        "direction; the knowledge graph was modelled by the AI agent on the "
+        "“Atlas” graph of cIAo, another project of mine (only "
+        "the look was reused, no code was copied).",
         "<b>Testing:</b> the AI agent ran the automated tests, the style "
         "checks and the app in a browser while building it.",
     ]),
