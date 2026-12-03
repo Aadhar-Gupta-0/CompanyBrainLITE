@@ -10,6 +10,8 @@ import html
 import json
 import os
 import re
+import shutil
+import uuid
 from pathlib import Path
 
 import pandas as pd
@@ -164,25 +166,49 @@ def sidebar_brand():
                     "question. Get the exact source back.</p>")
 
 
+def is_hosted():
+    """Return True when the app runs as a public website.
+
+    Streamlit Community Cloud runs apps from ``/mount/src``; any other host
+    can set the environment variable ``BRAINLITE_HOSTED=1``. A public site
+    must not let visitors read folders on the server's disk, so it only
+    offers the sample collection and their own uploads.
+    """
+    return bool(os.environ.get("BRAINLITE_HOSTED")) or \
+        Path("/mount/src").exists()
+
+
 def save_uploads(uploaded_files):
-    """Store uploaded files in the upload folder and return that folder."""
-    UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+    """Store this visitor's uploads in their own folder; return it.
+
+    Every browser session gets a private folder, so visitors of a hosted
+    app never see each other's files. The folder holds exactly the files
+    currently uploaded.
+    """
+    session = st.session_state.setdefault("upload_id", uuid.uuid4().hex)
+    folder = UPLOAD_FOLDER / session
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
     for uploaded in uploaded_files:
-        (UPLOAD_FOLDER / Path(uploaded.name).name).write_bytes(
-            uploaded.getvalue())
-    return UPLOAD_FOLDER
+        (folder / Path(uploaded.name).name).write_bytes(uploaded.getvalue())
+    return folder
 
 
 def choose_folder():
     """Sidebar widgets to pick a folder path or upload files."""
+    first = "Sample" if is_hosted() else "Folder"
     source = st.sidebar.segmented_control(
-        "Source", ["Folder", "Upload"], default="Folder",
+        "Source", [first, "Upload"], default=first,
         label_visibility="collapsed")
     if source == "Upload":
         uploaded = st.sidebar.file_uploader(
             "PDF, TXT or Markdown", type=["pdf", "txt", "md"],
             accept_multiple_files=True)
         return save_uploads(uploaded) if uploaded else None
+    if source != "Folder":
+        st.sidebar.caption("The sample documents of Orbitwise, a fictional "
+                           "start-up. Choose Upload to try your own files.")
+        return DEFAULT_FOLDER
     folder = st.sidebar.text_input(
         "Folder path", value=str(DEFAULT_FOLDER),
         help="Paste the full path of any folder. Sub-folders are included.")
