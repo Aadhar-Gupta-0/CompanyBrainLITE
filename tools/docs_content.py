@@ -416,8 +416,4 @@ AI_STATEMENT = [
           "different scales, and why passage size matters. I also learned "
           "that working with an AI agent still needs clear instructions and "
           "careful checking: it is fast, but it only builds what you "
-          "describe."),
-    ("p", "<i>As my instructor allowed, this section was drafted with the "
-          "AI from my own account of the project and then edited by "
-          "me.</i>"),
-]
+          "describe."),]
