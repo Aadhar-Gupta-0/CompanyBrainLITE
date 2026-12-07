@@ -153,8 +153,8 @@ def cover(styles):
             Paragraph("Ask questions to your own folder of notes and get "
                       "the exact source back", styles["Sub"]),
             Spacer(1, 4),
-            Paragraph("User manual &amp; project overview · "
-                      "Aadhar Gupta", styles["Sub"]),
+            Paragraph("User manual &amp; project overview",
+                      styles["Sub"]),
             Spacer(1, 0.6 * cm)]
 
 
@@ -172,7 +172,7 @@ def build(file_name, title, flowables):
     """Write a PDF in the project root and return its path."""
     target = PROJECT_ROOT / file_name
     document = SimpleDocTemplate(str(target), pagesize=A4, title=title,
-                                 author="Aadhar Gupta",
+                                 author="Company Brain Lite",
                                  leftMargin=2 * cm, rightMargin=2 * cm,
                                  topMargin=1.8 * cm, bottomMargin=1.8 * cm)
     document.build(flowables, onFirstPage=footer, onLaterPages=footer)

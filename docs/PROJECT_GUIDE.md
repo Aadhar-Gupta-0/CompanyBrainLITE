@@ -34,7 +34,7 @@ There are two ways to use it:
 | **The ZIP** | Code + sample documents + both PDFs, ready to unzip and run | `dist/CompanyBrainLite.zip` |
 | **overview.pdf** | The user manual: how to install, every page explained, how it works inside, results, limitations | project root (also inside the ZIP) |
 | **AI_statement.pdf** | How AI was used (required by the course) | project root (also inside the ZIP) |
-| GitHub link (optional) | The professor asked whether he can see the git | `github.com/Aadhar-Gupta-0/CompanyBrainLITE` (private: add him as a collaborator, or make it public) |
+| GitHub link | Not part of the submission: the professor said no GitHub link anywhere | — |
 
 **Before you submit, two things only you can do:**
 

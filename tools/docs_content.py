@@ -343,8 +343,7 @@ MANUAL_SECTIONS = [
 ]
 
 AI_STATEMENT = [
-    ("p", "<b>Project:</b> Company Brain Lite \u00b7 <b>Student:</b> Aadhar "
-          "Gupta"),
+    ("p", "<b>Project:</b> Company Brain Lite"),
     ("h2", "Which AI tools were used"),
     ("p", "Claude Code, Anthropic's coding agent, running the model Claude "
           "Opus 5.5, in November and December 2026."),
