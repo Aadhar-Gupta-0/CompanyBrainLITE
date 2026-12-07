@@ -108,6 +108,11 @@ MANUAL_SECTIONS = [
         "<b>Folder path</b> (sub-folders are included), or choose "
         "<b>Upload</b> and drag files in. The program does not need "
         "to be started inside that folder.",
+        "When the app runs as a public website (for example on Streamlit "
+        "Community Cloud), the <b>Folder</b> choice is replaced by "
+        "<b>Sample</b>: visitors cannot read folders on the server, only "
+        "the sample collection and their own uploads. Each visitor's "
+        "uploads go to a private folder that other visitors never see.",
         "Supported: <b>.pdf</b> (text PDFs), <b>.txt</b> and "
         "<b>.md</b>. Scanned PDFs contain only images and cannot be read "
         "without OCR; they are listed under \u201cfile(s) skipped\u201d "
@@ -302,7 +307,7 @@ AI_STATEMENT = [
           "Gupta"),
     ("h2", "Which AI tools were used"),
     ("p", "Claude Code, Anthropic's coding agent, running the model Claude "
-          "Opus 5.5, in November 2026."),
+          "Opus 5.5, in November and December 2026."),
     ("h2", "In which capacity"),
     ("bullets", [
         "<b>Idea, scope and requirements: me.</b> The project idea, the "
@@ -340,7 +345,34 @@ AI_STATEMENT = [
           "Company Brain Lite is a separate Python program written for this "
           "course."),
     ("h2", "My own contribution and verification"),
-    ("p", "<i>[To be completed by the student before submission: describe "
-          "what you reviewed, changed, tested yourself and what you "
-          "learned.]</i>"),
+    ("p", "I'll be honest: most of the typing was done by the AI, and my job "
+          "was closer to a project lead than a programmer. I wrote the "
+          "proposal, picked the methods, and kept steering the work. When "
+          "something looked wrong or too complicated, I asked for it to be "
+          "changed. A few examples: I pushed for the minimal design without "
+          "emojis, asked for a free AI option so nobody needs a paid key, "
+          "and asked that a hosted version must never let visitors open "
+          "folders on the server or see each other's uploads."),
+    ("p", "I checked the work by actually using it. I ran the app on the "
+          "sample documents, tried my own questions on the Search and Ask "
+          "pages, compared the answers with the files they cited, and "
+          "re-ran the test suite, the style checker and the evaluation "
+          "before submitting (62 tests passing, Recall@3 = 100% on the 28 "
+          "questions). Halfway through the project I lost access to the "
+          "account with all my earlier AI conversations, so I had to "
+          "rebuild my understanding of the project from the code, the git "
+          "history and the guide. That turned out to be a good test: if I "
+          "could not follow my own project from what is written down, "
+          "nobody else could either."),
+    ("p", "What I learned most is how search works underneath. I had used "
+          "“smart search” before without knowing why one passage "
+          "wins over another. Now I can explain BM25 and what its b "
+          "parameter does, why rank fusion avoids comparing scores on "
+          "different scales, and why passage size matters. I also learned "
+          "that working with an AI agent still needs clear instructions and "
+          "careful checking: it is fast, but it only builds what you "
+          "describe."),
+    ("p", "<i>As my instructor allowed, this section was drafted with the "
+          "AI from my own account of the project and then edited by "
+          "me.</i>"),
 ]
