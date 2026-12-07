@@ -22,6 +22,21 @@ def test_repeated_headers_and_page_numbers_are_removed():
     assert cleaned == [body.format(n) for n in range(1, 4)]
 
 
+def test_body_words_on_one_word_lines_are_kept():
+    """PDFs that put one word per line must not lose common words.
+
+    Regression test: words such as "AI" and "in" occur on every page of
+    such a PDF, but they are part of sentences, not headers, so only the
+    real header at the top of each page may be removed.
+    """
+    words = "Doctors in clinics use AI in safety critical work".split()
+    pages = ["Journal header\n" + "\n".join(words + [str(n)]) + "\nend"
+             for n in range(1, 4)]
+    cleaned = [" ".join(page.split()) for page in clean_pdf_pages(pages)]
+    assert all("Journal header" not in page for page in cleaned)
+    assert all("use AI in safety critical" in page for page in cleaned)
+
+
 def test_wrapped_pdf_lines_are_joined_but_headings_kept():
     """Soft line breaks are joined; a short heading stays on its own."""
     lines = ["Overview",

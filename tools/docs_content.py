@@ -55,6 +55,15 @@ PIPELINE_ROWS = [
      "line interface."],
 ]
 
+REAL_COLLECTION_ROWS = [
+    ["Method", "Recall@1", "Recall@3", "Recall@5", "MRR"],
+    ["Before the PDF fix (hybrid)", "43%", "67%", "71%", "0.54"],
+    ["BM25 alone", "67%", "76%", "86%", "0.73"],
+    ["TF-IDF alone", "38%", "71%", "76%", "0.54"],
+    ["LSA alone", "33%", "52%", "62%", "0.45"],
+    ["Hybrid (RRF), used by the app", "57%", "71%", "81%", "0.65"],
+]
+
 FILE_ROWS = [
     ["Path", "Contents"],
     ["app.py", "Streamlit entry point: sidebar + page navigation"],
@@ -270,6 +279,37 @@ MANUAL_SECTIONS = [
           "vector rankers help most when your wording differs from the "
           "documents. The fusion weights were chosen by reasoning (see "
           "section 4), not tuned on these questions."),
+    ("h2", "Second test: a real, messy collection"),
+    ("p", "To see how the program does outside its own sample, I pointed it "
+          "at 21 real PDFs from my laptop: statistics lecture slides, "
+          "practice sheets, exam guidelines, long study notes, a group "
+          "project deck, a psychology presentation and a 20-page WEF report "
+          "(592 pages, 972 passages, nothing skipped). I wrote 21 questions "
+          "from the pages <i>before</i> searching, on purpose in different "
+          "words than the documents. The PDFs are not in the ZIP because "
+          "the slides belong to the course instructors; the questions are "
+          "in <font face='Courier'>"
+          "eval/real_collection_questions.csv</font>."),
+    ("table", REAL_COLLECTION_ROWS),
+    ("p", "<b>This test found a real bug.</b> Some PDFs (slide decks, "
+          "Canva and Word exports) come out of pypdf with one word per line. "
+          "The header/footer cleaner treated every short line that repeats "
+          "on half the pages as a header, so words like “AI”, "
+          "“and” and “in” were deleted from the middle "
+          "of sentences. Headers are now only looked for in the first and "
+          "last three lines of a page, a regression test covers it, and "
+          "Recall@1 rose from 43% to 57%. The sample-collection results "
+          "did not change."),
+    ("p", "<b>What the remaining misses show.</b> 15 of 21 questions "
+          "(71%) have the right page in the top 3, a little under the 75% "
+          "target. The six misses are of two kinds: different words "
+          "(“no memory” vs. the slide's “memoryless”, "
+          "“money-related” vs. “economic”), which the "
+          "planned meaning-based ranker would address, and files that "
+          "overlap (a study manual repeats the slides, so the right topic "
+          "comes back from a different file). BM25 alone scores a bit higher "
+          "here; I kept the fusion weights as they were rather than tune "
+          "them on the test questions."),
     ("h1", "6. Project structure, tests and code quality"),
     ("table", FILE_ROWS),
     ("code", TEST_COMMANDS),
@@ -357,8 +397,13 @@ AI_STATEMENT = [
           "sample documents, tried my own questions on the Search and Ask "
           "pages, compared the answers with the files they cited, and "
           "re-ran the test suite, the style checker and the evaluation "
-          "before submitting (62 tests passing, Recall@3 = 100% on the 28 "
-          "questions). Halfway through the project I lost access to the "
+          "before submitting (63 tests passing, Recall@3 = 100% on the 28 "
+          "questions). I also tried it on 21 real PDFs from my own laptop "
+          "with questions I wrote myself. That test caught a real bug: "
+          "some PDFs were losing common words like “AI” and "
+          "“and” during cleaning. It was fixed and the results "
+          "are in the manual, including the questions it still misses. "
+          "Halfway through the project I lost access to the "
           "account with all my earlier AI conversations, so I had to "
           "rebuild my understanding of the project from the code, the git "
           "history and the guide. That turned out to be a good test: if I "

@@ -16,7 +16,7 @@ from brainlite.loaders import LoadReport, discover_files
 
 
 # Increase when the way passages are built changes, so old caches are ignored.
-CACHE_FORMAT_VERSION = 4
+CACHE_FORMAT_VERSION = 5
 
 
 def folder_fingerprint(folder):

@@ -54,8 +54,13 @@ python -m brainlite eval sample_docs eval/sample_questions.csv --sweep
 
 28 test questions with a known answer location: **Recall@3 = 100%,
 Recall@1 = 82%, MRR = 0.91** for the fused search. The proposal's target
-was Recall@3 ≥ 75%. See `overview.pdf` for the full tables and an honest
-reading of the numbers.
+was Recall@3 ≥ 75%.
+
+A second test on 21 real, messy PDFs (lecture slides, exam guidelines,
+study notes; 592 pages) with 21 questions worded differently from the
+documents: **Recall@3 = 71%, Recall@1 = 57%, MRR = 0.65**. This test found
+and fixed a PDF-cleaning bug. See `overview.pdf` for the full tables and an
+honest reading of the numbers.
 
 ## Development
 

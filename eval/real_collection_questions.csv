@@ -1,0 +1,27 @@
+# Test questions for a real, messy collection: 21 PDFs from my own laptop
+# (lecture slides, exam guidelines, study notes, a group-project deck, a
+# WEF report; 592 pages). The PDFs themselves are not included because the
+# slides belong to the course instructors. Questions were written from the
+# pages before running any search, on purpose in different words.
+question,expected_file,expected_page
+How often does the metro come in the uniform distribution example?,10 - Continuous Random Variables - Uniform and Normal.pptx.pdf,4
+What is the standard deviation of the chocolate bar weights?,10 - Continuous Random Variables - Uniform and Normal.pptx.pdf,16
+How many calls per hour does the call centre representative receive?,11 -Exponential Distributions and Introduction to Sampling.pptx.pdf,4
+What is the difference between the Poisson and the exponential distribution?,11 -Exponential Distributions and Introduction to Sampling.pptx.pdf,6
+Why do we say the exponential distribution has no memory?,11 -Exponential Distributions and Introduction to Sampling.pptx.pdf,10
+What is the difference between a population and a sample?,11 -Exponential Distributions and Introduction to Sampling.pptx.pdf,13
+What causes alert fatigue for operators?,Human-in-the-Loop AI Systems.pdf,5
+How is human-in-the-loop AI used in clinical decision support?,Human-in-the-Loop AI Systems.pdf,4
+When do groups submit the mid-term notebook and slide deck?,UGDSAI 30_ Mid Term Examination _ Guidelines and Blueprint _ Oct' 26.pdf,1
+Are we allowed to use ChatGPT or Claude for the mid-term project?,UGDSAI 30_ Mid Term Examination _ Guidelines and Blueprint _ Oct' 26.pdf,3
+How many minutes does each group get to present the chatbot?,Guidelines and Blueprint _ End Term Examination _ Sem 1 _ UGDSAI 30.pdf,2
+How many marks does the Streamlit interface carry?,Guidelines and Blueprint _ End Term Examination _ Sem 1 _ UGDSAI 30.pdf,3
+What is optimism bias in health risk perception?,barriers-to-health-behaviour.pdf,10
+What three things shape intention in the Theory of Planned Behaviour?,barriers-to-health-behaviour.pdf,12
+Which money-related barriers stop people from healthy behaviour?,barriers-to-health-behaviour.pdf,8
+How many records does the HR job-change dataset contain?,9_HR Analysis.pdf,3
+What share of real job hunters does the model find?,9_HR Analysis.pdf,9
+What did Shreshth Behal work on in group 9?,9_HR Analysis.pdf,14
+Why do companies decide to go public?,Stock Market 101.pdf,5
+Does Zomato pay dividends to shareholders?,Stock Market 101.pdf,6
+Which textbook is recommended for the probability mid-term?,Preparatory Material for Probability Theory and Statistics (1).pdf,2

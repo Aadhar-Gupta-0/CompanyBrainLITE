@@ -26,6 +26,7 @@ from brainlite.text_utils import normalise_whitespace
 MIN_CHARS_PER_FILE = 20
 MIN_WRAPPED_LINE = 60
 MAX_FOOTER_WORDS = 6
+EDGE_LINES = 3
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 PAGE_NUMBER_LINE = re.compile(
     r"^\s*(page\s*)?\d+(\s*(/|of)\s*\d+)?\s*$", re.IGNORECASE)
@@ -103,19 +104,33 @@ def read_pdf_pages(path):
     return [page.extract_text() or "" for page in reader.pages]
 
 
+def edge_positions(lines):
+    """Return the indexes of the first and last few non-empty lines.
+
+    Headers and footers only ever sit at the top or bottom of a page. Some
+    PDFs (slide decks, Canva or Word exports) come out of pypdf with one
+    word per line; without this limit, common words such as "and" or "AI"
+    would repeat on every page and be deleted from the middle of sentences.
+    """
+    filled = [index for index, line in enumerate(lines) if line.strip()]
+    return set(filled[:EDGE_LINES] + filled[-EDGE_LINES:])
+
+
 def find_repeated_lines(pages, min_share=0.5):
     """Find lines that appear on many pages: those are headers/footers.
 
-    A line counts as repeated if it occurs on at least ``min_share`` of the
-    pages (and on at least two pages). See :func:`line_signature` for how
-    "Page 3 of 9" and "Page 4 of 9" are recognised as the same line.
+    A line counts as repeated if it occurs at the top or bottom (see
+    :func:`edge_positions`) of at least ``min_share`` of the pages, and of
+    at least two pages. See :func:`line_signature` for how "Page 3 of 9"
+    and "Page 4 of 9" are recognised as the same line.
     """
     if len(pages) < 2:
         return set()
     counts = Counter()
     for page in pages:
-        counts.update({line_signature(line) for line in page.splitlines()
-                       if line.strip()})
+        lines = page.splitlines()
+        counts.update({line_signature(lines[index])
+                       for index in edge_positions(lines)})
     threshold = max(2, min_share * len(pages))
     return {line for line, count in counts.items() if count >= threshold}
 
@@ -134,11 +149,18 @@ def line_signature(line):
 
 
 def clean_pdf_page(page_text, repeated_lines):
-    """Remove headers, footers and page numbers, and re-join broken lines."""
+    """Remove headers, footers and page numbers, and re-join broken lines.
+
+    A repeated line is only removed at the top or bottom of the page, so the
+    same words inside the body text are always kept.
+    """
+    lines = page_text.splitlines()
+    edges = edge_positions(lines)
     kept_lines = []
-    for line in page_text.splitlines():
+    for index, line in enumerate(lines):
         is_page_number = PAGE_NUMBER_LINE.match(line)
-        if is_page_number or line_signature(line) in repeated_lines:
+        is_header = index in edges and line_signature(line) in repeated_lines
+        if is_page_number or is_header:
             continue
         kept_lines.append(line.rstrip())
     text = re.sub(r"(\w)-\n(\w)", r"\1\2", "\n".join(kept_lines))

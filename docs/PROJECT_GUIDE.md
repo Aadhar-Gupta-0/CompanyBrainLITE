@@ -210,7 +210,7 @@ Spaces with the Streamlit template). The command is always
 
 ## 8. Quality checks (what the rubric looks at)
 
-* `python -m pytest` — 62 automatic tests (reading, splitting, BM25 checked
+* `python -m pytest` — 63 automatic tests (reading, splitting, BM25 checked
   against a hand calculation, fusion, search, agent, AI tool loops with fake
   replies, command line, charts, graph).
 * `python tools/check_style.py` — PEP 8, a docstring on every function and
